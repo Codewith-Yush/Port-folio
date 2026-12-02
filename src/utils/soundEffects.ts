@@ -64,6 +64,29 @@ export function markExplicitSound(): void {
   lastExplicitSoundTime = performance.now();
 }
 
+/** Subtle ascending pitch tick for list/tab hover micro-feedback */
+export function playHoverTick(index = 0): void {
+  if (!isSoundFxEnabled()) return;
+  const ctx = getAudioContext();
+  if (!ctx || ctx.state !== "running") return;
+
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  const pentatonic = [392, 440, 493.88, 587.33, 659.25, 783.99];
+  const freq = pentatonic[index % pentatonic.length];
+
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(freq, now);
+  gain.gain.setValueAtTime(0.018, now);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.06);
+}
+
 /**
  * Tactile Click Synthesis:
  * - "interactive": Dual-layer luxury tactile switch (sharp high transient + subtle low body thump)

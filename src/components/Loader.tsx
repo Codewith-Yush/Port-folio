@@ -11,10 +11,12 @@ export type PreloaderProps = {
 
 const STORAGE_KEY = "portfolio-preloader-seen";
 
+export const PRELOADER_DONE_EVENT = "portfolio:preloader-complete";
+
 export function Preloader({
   onComplete,
   minDuration = 1150,
-  oncePerSession = false,
+  oncePerSession = true,
 }: PreloaderProps) {
   const reducedMotion = usePrefersReducedMotion();
   const [visible, setVisible] = useState(() => {
@@ -41,6 +43,10 @@ export function Preloader({
       } catch {
         // Ignore storage errors
       }
+    }
+
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent(PRELOADER_DONE_EVENT));
     }
 
     const exitDuration = reducedMotion ? 180 : 480;

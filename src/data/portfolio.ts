@@ -1,4 +1,5 @@
 export type Project = {
+  slug: string;
   title: string;
   category?: "web" | "data" | "design";
   stack: string[];
@@ -59,7 +60,6 @@ export const navItems = [
   { label: "Home", href: "/" },
   { label: "About", href: "/about" },
   { label: "Projects", href: "/projects" },
-  { label: "Skills", href: "#skills" },
   { label: "Services", href: "#services" },
   { label: "Gallery", href: "/canva-gallery" },
   { label: "Resume", href: "/resume" },
@@ -68,6 +68,7 @@ export const navItems = [
 
 export const projects: Project[] = [
   {
+    slug: "ai-creator-hub",
     title: "AI Creator Hub",
     category: "web",
     stack: ["React", "Next.js", "Tailwind CSS", "TypeScript"],
@@ -92,6 +93,7 @@ export const projects: Project[] = [
     github: "https://github.com/codewith-Yush/astragen-ai",
   },
   {
+    slug: "pulse-analytics",
     title: "PulseAnalytics - Predictive BI Platform",
     category: "data",
     stack: ["Python", "Power BI", "React", "FastAPI", "Data Science"],
@@ -116,6 +118,7 @@ export const projects: Project[] = [
     link: "https://github.com/codewith-Yush/pulse-analytics-dashboard",
   },
   {
+    slug: "canva-design-showcase",
     title: "Canva Design Showcase",
     category: "design",
     stack: ["Canva Pro", "Brand Systems", "Visual Identity", "Typography"],
@@ -156,6 +159,7 @@ export const projects: Project[] = [
     ],
   },
   {
+    slug: "tadka-indian-dining",
     title: "Tadka Indian Dining",
     category: "web",
     stack: ["React", "Tailwind CSS", "JavaScript", "Responsive UI"],

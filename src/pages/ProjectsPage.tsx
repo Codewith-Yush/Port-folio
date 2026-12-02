@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ArrowRight, ArrowUpRight, X } from "lucide-react";
 import { Header } from "../components/Header";
 import { Footer } from "../sections/Footer";
+import { LiveAnalyticsPreview } from "../components/LiveAnalyticsPreview";
 import { projects, type Project } from "../data/portfolio";
 import { cn } from "../utils/cn";
 import { playClick, playTab } from "../utils/soundEffects";
@@ -64,7 +65,6 @@ export default function ProjectsPage() {
 
   return (
     <div className="relative min-h-[100svh] overflow-x-clip bg-[var(--page)] text-[var(--ink)] transition-colors duration-300">
-      <div aria-hidden="true" className="jeppesen-grain" />
       <Header />
 
       <motion.main
@@ -173,11 +173,15 @@ export default function ProjectsPage() {
                         </span>
                       </div>
                       <div className="min-h-0 flex-1">
-                        <img
-                          src={project.image}
-                          alt={project.title}
-                          className="h-full w-full object-contain object-center"
-                        />
+                        {project.slug === "pulse-analytics" ? (
+                          <LiveAnalyticsPreview />
+                        ) : (
+                          <img
+                            src={project.image}
+                            alt={project.title}
+                            className="h-full w-full object-contain object-center"
+                          />
+                        )}
                       </div>
                     </div>
                   </button>
@@ -248,17 +252,14 @@ export default function ProjectsPage() {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2.5">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            playClick();
-                            setSelected(project);
-                          }}
+                        <Link
+                          to={`/projects/${project.slug}`}
+                          onClick={() => playClick()}
                           className="inline-flex h-[46px] items-center gap-2 rounded-[4px] bg-[var(--ink)] px-5 text-sm font-semibold text-[var(--page)] transition-opacity hover:opacity-85"
                         >
                           <span>Read case study</span>
                           <ArrowRight className="h-4 w-4" />
-                        </button>
+                        </Link>
 
                         {project.github && (
                           <a

@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
@@ -15,30 +15,32 @@ type WriteOnTextProps = {
 
 /**
  * Scroll-scrubbed editorial word reveal matching jeppesen.dev's `.write-on` section.
- * Words start at ghost opacity (0.28) and illuminate to full ink as the user scrolls.
+ * Ghost words carry subtle SVG noise texture at 0.3 opacity and reveal smoothly into crisp solid ink on scroll.
  */
 export function WriteOnText({ text, eyebrow, className }: WriteOnTextProps) {
   const containerRef = useRef<HTMLElement>(null);
+  const textRef = useRef<HTMLDivElement>(null);
   const reducedMotion = usePrefersReducedMotion();
+  const filterId = useId().replace(/:/g, "");
   const words = text.split(" ");
 
   useGSAP(
     () => {
-      if (reducedMotion || !containerRef.current) return;
-      const wordEls = containerRef.current.querySelectorAll<HTMLElement>("[data-write-word]");
+      if (reducedMotion || !textRef.current) return;
+      const wordEls = textRef.current.querySelectorAll<HTMLElement>("[data-write-word]");
       if (!wordEls.length) return;
 
       gsap.fromTo(
         wordEls,
-        { opacity: 0.28 },
+        { opacity: 0 },
         {
           opacity: 1,
-          stagger: 0.04,
+          stagger: 0.2,
           ease: "none",
           scrollTrigger: {
-            trigger: containerRef.current,
-            start: "top 85%",
-            end: "bottom 55%",
+            trigger: textRef.current,
+            start: "top 78%",
+            end: "bottom 42%",
             scrub: true,
           },
         },
@@ -47,14 +49,44 @@ export function WriteOnText({ text, eyebrow, className }: WriteOnTextProps) {
     { scope: containerRef, dependencies: [reducedMotion] },
   );
 
+  // Also refresh ScrollTrigger after fonts are ready so positions are exact
+  useEffect(() => {
+    if (typeof document === "undefined" || !document.fonts?.ready) return;
+    document.fonts.ready.then(() => {
+      ScrollTrigger.refresh();
+    });
+  }, []);
+
   return (
     <section
       ref={containerRef}
       className={cn(
-        "relative w-full bg-[var(--page)] px-[var(--site-margin)] py-[var(--section-low)] text-[var(--ink)] transition-colors duration-300",
+        "relative z-0 w-full bg-[var(--page)] px-[var(--site-margin)] pt-12 pb-[var(--section-low)] text-[var(--ink)] transition-colors duration-300 sm:pt-[52vw]",
         className,
       )}
     >
+      {/* Subtle SVG turbulence filter for the stippled ghost layer matching jeppesen.dev */}
+      <svg className="pointer-events-none absolute h-0 w-0" aria-hidden="true">
+        <defs>
+          <filter id={`noise-ghost-${filterId}`} x="-10%" y="-10%" width="120%" height="120%">
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency="0.65"
+              numOctaves="2"
+              seed="7"
+              result="noise"
+            />
+            <feDisplacementMap
+              in="SourceGraphic"
+              in2="noise"
+              scale="2.2"
+              xChannelSelector="R"
+              yChannelSelector="G"
+            />
+          </filter>
+        </defs>
+      </svg>
+
       <div className="grid grid-cols-12 gap-[var(--gutter)]">
         <div className="col-span-12 md:col-span-10 md:col-start-2">
           {eyebrow && (
@@ -62,13 +94,38 @@ export function WriteOnText({ text, eyebrow, className }: WriteOnTextProps) {
               {eyebrow}
             </p>
           )}
-          <p className="font-display text-[clamp(2rem,4.5vw,4.5rem)] font-medium leading-[1.02] tracking-[-0.03em]">
-            {words.map((word, idx) => (
-              <span key={`${word}-${idx}`} data-write-word className="inline-block mr-[0.26em]">
-                {word}
-              </span>
-            ))}
-          </p>
+          <div
+            ref={textRef}
+            className="relative font-display text-[clamp(2rem,4.5vw,4.5rem)] font-medium leading-[1.02] tracking-[-0.03em]"
+          >
+            {/* Ghost textured layer */}
+            {!reducedMotion && (
+              <p
+                aria-hidden="true"
+                className="pointer-events-none select-none opacity-30"
+                style={{ filter: `url(#noise-ghost-${filterId})` }}
+              >
+                {words.map((word, idx) => (
+                  <span key={`ghost-${word}-${idx}`} className="mr-[0.26em] inline-block">
+                    {word}
+                  </span>
+                ))}
+              </p>
+            )}
+
+            {/* Solid revealed layer */}
+            <p className={reducedMotion ? "" : "absolute inset-0"}>
+              {words.map((word, idx) => (
+                <span
+                  key={`solid-${word}-${idx}`}
+                  data-write-word
+                  className={cn("mr-[0.26em] inline-block", !reducedMotion && "opacity-0")}
+                >
+                  {word}
+                </span>
+              ))}
+            </p>
+          </div>
         </div>
       </div>
     </section>

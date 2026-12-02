@@ -1,19 +1,10 @@
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import {
-  ArrowUpRight,
-  ArrowUp,
-  Copy,
-  Check,
-  Clock,
-  Command,
-} from "lucide-react";
-import { Container } from "../components/Container";
-import { navItems, personalInfo } from "../data/portfolio";
+import { Check, Copy } from "lucide-react";
+import { personalInfo } from "../data/portfolio";
 import { useMagnetic } from "../hooks/useMagnetic";
 import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
 import { playClick, playSuccess } from "../utils/soundEffects";
@@ -22,103 +13,16 @@ import { scrollToSection } from "../utils/scrollToSection";
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 const EMAIL = personalInfo.email || "ayushsingh7360@gmail.com";
-const FIRST_NAME = "AYUSH";
-const FULL_NAME = FIRST_NAME;
-const ASCII_CHARS = "01<>/\\[]{}#$%@!?*+=~";
 
-const SOCIALS = [
-  {
-    name: "GitHub",
-    url: personalInfo.github || "https://github.com/codewith-Yush",
-    handle: "@codewith-Yush",
-    role: "Open Source Repos",
-  },
-  {
-    name: "LinkedIn",
-    url: personalInfo.linkedin || "https://linkedin.com/in/ayush-singh-643a4b25a",
-    handle: "in/ayush-singh",
-    role: "Professional Network",
-  },
-  {
-    name: "Twitter / X",
-    url: personalInfo.twitter || "https://twitter.com/ayushsingh",
-    handle: "@ayushsingh",
-    role: "Engineering Notes",
-  },
+const TOP_LINKS: Array<{ label: string; href: string; external?: boolean }> = [
+  { label: "LinkedIn", href: personalInfo.linkedin || "https://linkedin.com/in/ayush-singh-643a4b25a", external: true },
+  { label: "GitHub", href: personalInfo.github || "https://github.com/codewith-Yush", external: true },
+  { label: "Projects", href: "/projects" },
+  { label: "Gallery", href: "/canva-gallery" },
+  { label: "Résumé", href: "/resume" },
 ];
 
-const MARQUEE_ITEMS = [
-  "FULL-STACK ARCHITECTURE",
-  "CREATIVE TECHNOLOGY",
-  "PREDICTIVE DATA INTELLIGENCE",
-  "INTERACTIVE 3D & SHADERS",
-  "HIGH-PERFORMANCE WEB",
-  "POWER BI ANALYTICS",
-  "SYSTEM RESILIENCE & CRAFT",
-  "NEW DELHI, INDIA [IST]",
-];
-
-const CSS = `
-@keyframes ft-marquee {
-  0% { transform: translate3d(0, 0, 0); }
-  100% { transform: translate3d(-50%, 0, 0); }
-}
-.ft-marquee-track {
-  display: flex;
-  width: max-content;
-  animation: ft-marquee 38s linear infinite;
-  will-change: transform;
-}
-.ft-marquee-container:hover .ft-marquee-track {
-  animation-play-state: paused;
-}
-.ft-link {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-}
-.ft-link::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  bottom: -2px;
-  height: 1px;
-  width: 100%;
-  background: var(--flame, #5b5b5b);
-  transform: scaleX(0);
-  transform-origin: right;
-  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.ft-link:hover::after,
-.ft-link:focus-visible::after {
-  transform: scaleX(1);
-  transform-origin: left;
-}
-.ft-signature-first {
-  transition: color 0.3s cubic-bezier(0.16, 1, 0.3, 1), transform 0.3s ease;
-}
-.ft-signature-last {
-  -webkit-text-stroke: 1.5px var(--ink, #f2ede4);
-  color: transparent;
-  transition: color 0.35s cubic-bezier(0.16, 1, 0.3, 1), -webkit-text-stroke-color 0.35s ease;
-}
-.group:hover .ft-signature-first {
-  color: var(--muted, #a3a3a3);
-}
-.group:hover .ft-signature-last {
-  color: var(--ink, #f2ede4);
-  -webkit-text-stroke-color: var(--ink, #f2ede4);
-}
-@media (prefers-reduced-motion: reduce) {
-  .ft-marquee-track {
-    animation: none;
-  }
-}
-`;
-
-/**
- * Real-time architectural clock for New Delhi (IST, UTC+5:30)
- */
+/** Minimal real-time IST clock for New Delhi */
 function FooterClock() {
   const [time, setTime] = useState("");
 
@@ -131,53 +35,31 @@ function FooterClock() {
           hour12: true,
           hour: "2-digit",
           minute: "2-digit",
-          second: "2-digit",
-        })
+        }),
       );
     };
-
     const start = () => {
       window.clearInterval(timer);
       tick();
-      timer = window.setInterval(tick, 1000);
+      timer = window.setInterval(tick, 15000);
     };
-
-    const onVisibilityChange = () => {
-      if (document.hidden) {
-        window.clearInterval(timer);
-      } else {
-        start();
-      }
+    const onVisibility = () => {
+      if (document.hidden) window.clearInterval(timer);
+      else start();
     };
-
     start();
-    document.addEventListener("visibilitychange", onVisibilityChange);
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
       window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, []);
 
   return (
-    <div className="flex items-center gap-2.5 font-mono text-xs tabular-nums text-[var(--ink)]">
-      <span className="relative flex h-2 w-2 shrink-0">
-        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#252525] opacity-60" />
-        <span className="relative inline-flex h-2 w-2 rounded-full bg-[#252525]" />
-      </span>
-      <span className="font-semibold">{time || "12:00:00 PM"}</span>
-      <span className="rounded bg-[var(--surface-strong)] px-1.5 py-0.5 text-[10px] uppercase font-bold tracking-wider text-[var(--muted)]">
-        IST · UTC+5:30
-      </span>
-    </div>
-  );
-}
-
-function SectionTag({ index, label }: { index: string; label: string }) {
-  return (
-    <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]">
-      <span className="text-[var(--muted)] font-bold">[{index}]</span>
-      <span>{label}</span>
-    </div>
+    <span className="inline-flex items-center gap-1.5 tabular-nums">
+      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+      <span>New Delhi {time ? `· ${time} IST` : "· IST"}</span>
+    </span>
   );
 }
 
@@ -185,13 +67,32 @@ export function Footer() {
   const reducedMotion = usePrefersReducedMotion();
   const footerRef = useRef<HTMLElement>(null);
   const topMagnetic = useMagnetic<HTMLButtonElement>(0.22, reducedMotion);
+  const [copied, setCopied] = useState(false);
 
   useGSAP(
     () => {
       if (reducedMotion || !footerRef.current) return;
+
       gsap.fromTo(
-        ".footer-wordmark-svg",
-        { yPercent: 26, opacity: 0.35 },
+        ".footer-reveal",
+        { y: 20, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.7,
+          stagger: 0.08,
+          ease: "power3.out",
+          scrollTrigger: {
+            trigger: footerRef.current,
+            start: "top 82%",
+            once: true,
+          },
+        },
+      );
+
+      gsap.fromTo(
+        ".footer-wordmark-wrap",
+        { yPercent: 24, opacity: 0.35 },
         {
           yPercent: 0,
           opacity: 1,
@@ -204,44 +105,20 @@ export function Footer() {
           },
         },
       );
+
+      gsap.to(".footer-aster-spin", {
+        rotate: 180,
+        ease: "none",
+        scrollTrigger: {
+          trigger: footerRef.current,
+          start: "top bottom",
+          end: "bottom bottom",
+          scrub: true,
+        },
+      });
     },
     { scope: footerRef, dependencies: [reducedMotion] },
   );
-  const [copied, setCopied] = useState(false);
-  const [isDecoding, setIsDecoding] = useState(false);
-  const [scrambledFirst, setScrambledFirst] = useState(FIRST_NAME);
-
-  // Tactile ASCII Decryption Effect on Hover
-  const handleScrambleStart = useCallback(() => {
-    if (reducedMotion || isDecoding) return;
-    setIsDecoding(true);
-    playClick("interactive");
-
-    let iteration = 0;
-    const maxIterations = 18;
-
-    const interval = window.setInterval(() => {
-      iteration += 1;
-
-      // Scramble Name
-      setScrambledFirst(
-        FIRST_NAME.split("")
-          .map((_, index) => {
-            if (index < Math.floor((iteration / maxIterations) * FIRST_NAME.length)) {
-              return FIRST_NAME[index];
-            }
-            return ASCII_CHARS[Math.floor(Math.random() * ASCII_CHARS.length)];
-          })
-          .join("")
-      );
-
-      if (iteration >= maxIterations) {
-        window.clearInterval(interval);
-        setScrambledFirst(FIRST_NAME);
-        setIsDecoding(false);
-      }
-    }, 38);
-  }, [reducedMotion, isDecoding]);
 
   const handleCopyEmail = async () => {
     try {
@@ -258,7 +135,7 @@ export function Footer() {
     }
     playSuccess();
     setCopied(true);
-    window.setTimeout(() => setCopied(false), 2400);
+    window.setTimeout(() => setCopied(false), 2200);
   };
 
   const scrollToTop = () => {
@@ -271,301 +148,176 @@ export function Footer() {
   return (
     <footer
       ref={footerRef}
-      style={
-        {
-          "--page": "#252525",
-          "--surface": "#1e1e1e",
-          "--surface-strong": "#2f2f2f",
-          "--ink": "#f2ede4",
-          "--muted": "#a3a3a3",
-          "--line": "rgba(242, 237, 228, 0.16)",
-        } as React.CSSProperties
-      }
-      className="relative overflow-hidden border-t border-[var(--line)] bg-[#252525] text-[#f2ede4]"
-      aria-label="Site Footer and Architectural Colophon"
+      className="relative z-[1] flex min-h-[60vh] w-full flex-col justify-between overflow-hidden bg-[#252525] text-[#f2ede4] sm:h-[80vh]"
+      aria-label="Site Footer"
     >
-      <style>{CSS}</style>
-
-      {/* ── 0. KINETIC ARCHITECTURAL MARQUEE RIBBON ── */}
-      <div className="ft-marquee-container relative overflow-hidden border-b border-[var(--line)] bg-[var(--surface)] py-3 select-none">
-        <div className="ft-marquee-track">
-          {[0, 1].map((copy) => (
-            <div
-              key={copy}
-              className="flex shrink-0 items-center gap-12 pr-12"
-              aria-hidden={copy === 1}
-            >
-              {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, idx) => (
-                <span
-                  key={idx}
-                  className="flex items-center gap-12 whitespace-nowrap font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[var(--muted)] hover:text-[var(--muted)] transition-colors"
-                >
-                  <span className="flex items-center gap-2">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--ink)] opacity-80" />
-                    {item}
-                  </span>
-                  <span className="h-px w-6 bg-[var(--line)]" />
-                </span>
-              ))}
-            </div>
-          ))}
-        </div>
-        {/* Soft edge fade masks */}
-        <div className="pointer-events-none absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-[var(--surface)] to-transparent" />
-        <div className="pointer-events-none absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-[var(--surface)] to-transparent" />
-      </div>
-
-      <Container className="relative z-10 pt-12 pb-10 sm:pt-16 sm:pb-14">
-        {/* ── 1. ARCHITECTURAL 4-COLUMN BENTO / COLOPHON ── */}
-        <motion.div
-          initial={reducedMotion ? false : { opacity: 0, y: 20 }}
-          whileInView={reducedMotion ? undefined : { opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-30px" }}
-          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-          className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-12 lg:gap-8 pb-10 sm:pb-14 border-b border-[var(--line)]"
-        >
-          {/* Column 1: Identity & Transmission Protocol (4 cols) */}
-          <div className="flex flex-col justify-between gap-6 lg:col-span-4">
-            <div className="flex flex-col gap-4">
-              <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-[4px] border border-[var(--line)] bg-[var(--surface)] text-[var(--ink)]">
-                  <svg viewBox="0 0 36 36" className="h-5 w-5 fill-none stroke-current" aria-hidden="true">
-                    <rect x="2" y="2" width="32" height="32" rx="2.5" strokeWidth="2.4" />
-                    <path d="M11 26L18 10L25 26" strokeWidth="2.6" strokeLinecap="square" strokeLinejoin="miter" />
-                    <path d="M13.5 21H22.5" strokeWidth="2.4" strokeLinecap="square" />
-                  </svg>
-                </span>
-                <div>
-                  <h3 className="font-display text-xl font-semibold tracking-tight text-[var(--ink)]">
-                    {personalInfo.name}
-                  </h3>
-                  <p className="font-mono text-xs text-[var(--muted)]">
-                    Creative Technologist &amp; Full Stack
-                  </p>
-                </div>
-              </div>
-
-              <p className="max-w-sm text-sm leading-relaxed text-[var(--muted)]">
-                Engineering high-performance web systems, creative interfaces, and resilient data
-                architectures.
-              </p>
-            </div>
-
-            {/* Direct Email 1-Click Action */}
-            <div className="flex flex-col gap-2 pt-2">
-              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--muted)]">
-                Direct Inquiries
-              </span>
-              <div className="flex items-center gap-2">
-                <a
-                  href={`mailto:${EMAIL}`}
-                  onClick={() => playClick("interactive")}
-                  className="ft-link font-mono text-xs sm:text-sm font-semibold text-[var(--ink)] hover:text-[var(--muted)] transition-colors"
-                >
-                  {EMAIL}
-                </a>
-                <motion.button
-                  type="button"
-                  onClick={handleCopyEmail}
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  className="group relative inline-flex items-center gap-1 rounded-[2.5px] border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-mono text-[var(--muted)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]"
-                  title="Copy email to clipboard"
-                  aria-label="Copy email address"
-                >
-                  {copied ? (
-                    <>
-                      <Check className="h-3 w-3 text-[var(--muted)]" />
-                      <span className="text-[var(--muted)] font-semibold">Copied!</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-3 w-3 transition-transform group-hover:scale-110" />
-                      <span>Copy</span>
-                    </>
-                  )}
-                </motion.button>
-              </div>
-            </div>
-          </div>
-
-          {/* Column 2: Fast Navigation & Directory (3 cols) */}
-          <div className="flex flex-col gap-5 lg:col-span-3 lg:border-l lg:border-[var(--line)] lg:pl-8">
-            <SectionTag index="01" label="DIRECTORY" />
-            <nav aria-label="Footer quick navigation">
-              <ul className="flex flex-col gap-2.5 font-sans text-sm">
-                {navItems.map((item, idx) => {
-                  const isRoute = item.href.startsWith("/");
-                  const labelIndex = `0${idx + 1}`;
-
-                  return (
-                    <li key={item.label}>
-                      {isRoute ? (
-                        <Link
-                          to={item.href}
-                          onClick={() => playClick("interactive")}
-                          className="group flex items-center justify-between text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
-                        >
-                          <span className="flex items-center gap-2.5">
-                            <span className="font-mono text-[10px] text-[var(--line)] group-hover:text-[var(--muted)] transition-colors">
-                              {labelIndex}
-                            </span>
-                            <span className="ft-link font-medium">{item.label}</span>
-                          </span>
-                          <span className="font-mono text-xs opacity-0 transition-all duration-200 group-hover:translate-x-1 group-hover:opacity-100 text-[var(--muted)]">
-                            →
-                          </span>
-                        </Link>
-                      ) : (
-                        <a
-                          href={item.href}
-                          onClick={(e) => {
-                            e.preventDefault();
-                            playClick("interactive");
-                            scrollToSection(item.href);
-                          }}
-                          className="group flex items-center justify-between text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
-                        >
-                          <span className="flex items-center gap-2.5">
-                            <span className="font-mono text-[10px] text-[var(--line)] group-hover:text-[var(--muted)] transition-colors">
-                              {labelIndex}
-                            </span>
-                            <span className="ft-link font-medium">{item.label}</span>
-                          </span>
-                          <span className="font-mono text-xs opacity-0 transition-all duration-200 group-hover:translate-x-1 group-hover:opacity-100 text-[var(--muted)]">
-                            →
-                          </span>
-                        </a>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </nav>
-          </div>
-
-          {/* Column 3: Network & External Nodes (3 cols) */}
-          <div className="flex flex-col gap-5 lg:col-span-3 lg:border-l lg:border-[var(--line)] lg:pl-8">
-            <SectionTag index="02" label="NETWORK" />
-            <ul className="flex flex-col gap-3 font-sans text-sm">
-              {SOCIALS.map((soc) => (
-                <li key={soc.name}>
+      {/* ── 1. Top Row: Minimal Navigation Links + Back-to-Top Arrow ── */}
+      <div className="footer-reveal flex w-full flex-row items-start justify-between p-[var(--site-margin)]">
+        <nav aria-label="Footer navigation" className="font-display text-[clamp(1rem,0.96rem+0.18vw,1.25rem)] font-[580] leading-[1.15] text-[#f2ede4]">
+          <ul className="flex flex-col gap-1 sm:flex-row sm:gap-12 lg:gap-16">
+            {TOP_LINKS.map((item) => (
+              <li key={item.label}>
+                {item.external ? (
                   <a
-                    href={soc.url}
+                    href={item.href}
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => playClick("interactive")}
-                    className="group flex flex-col gap-0.5 rounded-[4px] border border-transparent p-1.5 -m-1.5 transition-colors hover:border-[var(--line)] hover:bg-[var(--surface)]"
-                    aria-label={`${soc.name}: ${soc.handle}`}
+                    className="inline-block py-1 transition-opacity duration-200 hover:opacity-60 sm:py-0"
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="ft-link font-semibold text-[var(--ink)] group-hover:text-[var(--muted)] transition-colors">
-                        {soc.name}
-                      </span>
-                      <ArrowUpRight className="h-3.5 w-3.5 text-[var(--muted)] transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--ink)]" />
-                    </div>
-                    <div className="flex items-center justify-between font-mono text-[11px] text-[var(--muted)]">
-                      <span>{soc.handle}</span>
-                      <span className="text-[10px] uppercase tracking-wider text-[var(--muted)]/70">
-                        {soc.role}
-                      </span>
-                    </div>
+                    {item.label}
                   </a>
-                </li>
-              ))}
-            </ul>
-          </div>
+                ) : (
+                  <Link
+                    to={item.href}
+                    onClick={() => playClick("interactive")}
+                    className="inline-block py-1 transition-opacity duration-200 hover:opacity-60 sm:py-0"
+                  >
+                    {item.label}
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ul>
+        </nav>
 
-          {/* Column 4: System Telemetry & Clock (2 cols) */}
-          <div className="flex flex-col justify-between gap-6 lg:col-span-2 lg:border-l lg:border-[var(--line)] lg:pl-8">
-            <div className="flex flex-col gap-4">
-              <SectionTag index="03" label="STATUS" />
-
-              {/* Live Engagement Badge */}
-              <div className="rounded-[4px] border border-[var(--line)] bg-[var(--surface)] p-3.5">
-                <div className="flex items-center gap-2 font-mono text-[11px] font-bold text-[var(--ink)]">
-                  <span className="h-2 w-2 rounded-full bg-[#f2ede4] animate-pulse" />
-                  AVAILABLE
-                </div>
-                <p className="mt-1 text-xs text-[var(--muted)] leading-relaxed">
-                  Open for contract architecture, high-impact roles, and creative engineering.
-                </p>
-              </div>
-
-              {/* Local Clock */}
-              <div className="rounded-[4px] border border-[var(--line)] bg-[var(--surface)] p-3.5">
-                <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[var(--muted)] mb-1.5">
-                  <Clock className="h-3 w-3" />
-                  <span>LOCAL TIME</span>
-                </div>
-                <FooterClock />
-              </div>
-            </div>
-          </div>
-        </motion.div>
-
-        {/* ── 2. BOTTOM UTILITY & BACK-TO-TOP BAR ── */}
-        <div className="mt-12 flex flex-col items-start justify-between gap-6 border-t border-[var(--line)] pt-8 text-xs text-[var(--muted)] sm:flex-row sm:items-center">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <span className="font-sans font-medium">
-              © {currentYear} Ayush. All rights reserved.
-            </span>
-            <span className="hidden sm:inline text-[var(--line)]">/</span>
-            <span className="font-mono text-[11px] text-[var(--muted)]">
-              Crafted with intention and architectural discipline.
-            </span>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <div className="hidden md:flex items-center gap-2 rounded-[2.5px] border border-[var(--line)] bg-[var(--surface)] px-3 py-1 font-mono text-[10px] text-[var(--muted)]">
-              <Command className="h-2.5 w-2.5" />
-              <span>Press ⌘K or ? for shortcuts</span>
-            </div>
-
-            {/* Back to top magnetic button */}
-            <motion.button
-              ref={topMagnetic.ref}
-              onMouseMove={topMagnetic.onMouseMove}
-              onMouseLeave={topMagnetic.onMouseLeave}
-              type="button"
-              onClick={scrollToTop}
-              whileHover={reducedMotion ? {} : { y: -2, scale: 1.02 }}
-              whileTap={reducedMotion ? {} : { scale: 0.96 }}
-              className="group inline-flex items-center gap-2.5 rounded-[2.5px] border border-[var(--line)] bg-[var(--surface)] px-3.5 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--ink)] shadow-sm transition-all duration-300 hover:border-[var(--ink)] hover:bg-[var(--surface-strong)] will-change-transform"
-              aria-label="Scroll back to top of page"
-            >
-              <span>TOP</span>
-              <ArrowUp className="h-3.5 w-3.5 text-[var(--muted)] transition-transform duration-300 group-hover:-translate-y-0.5" />
-            </motion.button>
-          </div>
-        </div>
-
-        {/* ── 3. UNBOXED FULL-BLEED MONUMENTAL WORDMARK (matching jeppesen.dev) ── */}
-        <div
-          aria-label={FULL_NAME}
-          onMouseEnter={handleScrambleStart}
-          onTouchStart={handleScrambleStart}
-          className="mt-10 select-none overflow-hidden pb-2 sm:mt-14 sm:pb-4"
+        <button
+          ref={topMagnetic.ref}
+          onMouseMove={topMagnetic.onMouseMove}
+          onMouseLeave={topMagnetic.onMouseLeave}
+          type="button"
+          onClick={scrollToTop}
+          aria-label="Back to top"
+          className="group relative flex h-[30px] w-[24px] shrink-0 cursor-pointer items-start justify-center pt-[6px] text-[#f2ede4] transition-opacity duration-200 hover:opacity-65 before:absolute before:-inset-3"
         >
           <svg
-            viewBox="0 0 1000 185"
-            className="footer-wordmark-svg block h-auto w-full fill-[var(--ink)] will-change-transform"
-            preserveAspectRatio="xMidYMid meet"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            className="h-6 w-6 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1"
+            aria-hidden="true"
           >
-            <text
-              x="500"
-              y="168"
-              textAnchor="middle"
-              textLength="992"
-              lengthAdjust="spacing"
-              className="font-display font-extrabold uppercase"
-              style={{ fontSize: "212px", letterSpacing: "-0.04em" }}
-            >
-              {scrambledFirst}
-            </text>
+            <path
+              d="M12 19V5M12 5L5.5 11.5M12 5L18.5 11.5"
+              stroke="currentColor"
+              strokeWidth="2.1"
+              strokeLinecap="square"
+              strokeLinejoin="miter"
+            />
           </svg>
+        </button>
+      </div>
+
+      {/* ── 2. Bottom Stack: Meta + Copy/Email Row + Edge-to-Edge Wordmark ── */}
+      <div className="mt-auto flex w-full flex-col">
+        <div className="footer-reveal flex w-full flex-row items-end justify-between gap-6 px-[var(--site-margin)] py-2 text-[#f2ede4] max-sm:flex-col max-sm:items-start">
+          {/* Left: Quiet Metadata & Editorial Sign-off */}
+          <div className="flex flex-col gap-4 sm:pb-[0.8vw]">
+            <ul className="flex flex-row flex-wrap items-center gap-x-6 gap-y-1.5 font-sans text-xs text-[#f2ede4]/60">
+              <li>© {currentYear} Ayush Singh</li>
+              <li>
+                <FooterClock />
+              </li>
+              <li>
+                <Link
+                  to="/about"
+                  onClick={() => playClick("interactive")}
+                  className="underline-offset-4 transition-colors hover:text-[#f2ede4] hover:underline"
+                >
+                  About
+                </Link>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={handleCopyEmail}
+                  className="inline-flex items-center gap-1.5 underline-offset-4 transition-colors hover:text-[#f2ede4] hover:underline"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="h-3 w-3 text-emerald-400" />
+                      <span className="text-[#f2ede4]">Email copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3 w-3" />
+                      <span>Copy email</span>
+                    </>
+                  )}
+                </button>
+              </li>
+            </ul>
+
+            <p className="hidden max-w-[54ch] font-sans text-[15px] font-normal leading-[1.35rem] text-[#f2ede4] sm:block">
+              Thank you for exploring my work. If you have any questions, ideas, or
+              projects in mind, don’t hesitate to get in touch. I’d love to bring your
+              vision to life.
+            </p>
+          </div>
+
+          {/* Right: Monumental Clash Grotesk Email */}
+          <a
+            href={`mailto:${EMAIL}`}
+            onClick={() => playClick("interactive")}
+            className="whitespace-nowrap font-display text-[clamp(1.35rem,3vw,3.1vw)] font-medium leading-[1.15] tracking-[-0.02em] text-[#f2ede4] transition-opacity duration-200 hover:opacity-75 max-sm:text-[6.1vw] sm:text-right"
+          >
+            {EMAIL}
+          </a>
         </div>
-      </Container>
+
+        {/* Monumental Edge-to-Edge Wordmark: AYUSH✳ (mirrors Hero in #f2ede4) */}
+        <div
+          aria-hidden="true"
+          className="footer-wordmark-wrap relative mt-2 w-full select-none overflow-hidden px-0 pt-2 will-change-transform"
+        >
+          <div className="relative aspect-[6.67/1] w-full">
+            {/* A */}
+            <svg
+              viewBox="0 0 135 150"
+              className="absolute left-0 top-0 h-full w-[16.2%] overflow-visible fill-[#f2ede4]"
+              preserveAspectRatio="xMinYMax meet"
+            >
+              <text
+                x="0"
+                y="142"
+                className="font-display font-semibold"
+                style={{ fontSize: "194px", letterSpacing: "-0.02em" }}
+              >
+                A
+              </text>
+            </svg>
+
+            {/* YUSH */}
+            <svg
+              viewBox="0 0 540 150"
+              className="absolute left-[15%] top-0 h-full w-[67%] overflow-visible fill-[#f2ede4]"
+              preserveAspectRatio="xMinYMax meet"
+            >
+              <text
+                x="0"
+                y="142"
+                className="font-display font-semibold"
+                style={{ fontSize: "194px", letterSpacing: "-0.02em" }}
+              >
+                YUSH
+              </text>
+            </svg>
+
+            {/* 8-arm Asterisk */}
+            <div className="footer-aster-spin absolute left-[77.5%] top-[7%] h-[86%] w-[16.5%]">
+              <svg
+                viewBox="0 0 133.1 132.3"
+                className="h-full w-full fill-[#f2ede4]"
+              >
+                <polygon points="130.6 56.5 89.9 56.5 118.6 27.7 105 14 76.2 42.8 76.2 2.1 56.9 2.1 56.9 42.8 28.1 14 14.5 27.7 43.2 56.5 2.6 56.5 2.6 75.8 43.2 75.8 14.5 104.5 28.1 118.2 56.9 89.5 56.9 130.1 76.2 130.1 76.2 89.5 105 118.2 118.6 104.5 89.9 75.8 130.6 75.8 130.6 56.5" />
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
     </footer>
   );
 }
+
+export default Footer;

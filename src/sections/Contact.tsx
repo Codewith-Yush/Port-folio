@@ -1,85 +1,227 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Container } from "../components/Container";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useGSAP } from "@gsap/react";
+import { Check, Copy, ArrowUpRight } from "lucide-react";
+import { personalInfo } from "../data/portfolio";
 import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
 import { useMagnetic } from "../hooks/useMagnetic";
-import { GooeyTextReveal } from "../components/ui/gooey-text-reveal";
+import { playClick, playSuccess, playTab } from "../utils/soundEffects";
+import { scrollToTarget } from "../hooks/useSmoothScroll";
 
-const CONTACT_EMAIL = "ayushsingh7360@gmail.com";
+gsap.registerPlugin(ScrollTrigger, useGSAP);
+
+const CONTACT_EMAIL = personalInfo.email || "ayushsingh7360@gmail.com";
 const WEB3FORMS_KEY = import.meta.env.VITE_WEB3FORMS_KEY as string | undefined;
 const WEB3FORMS_URL = "https://api.web3forms.com/submit";
 const REQUEST_TIMEOUT_MS = 15000;
 
 type Phase = "idle" | "sending" | "success" | "error";
 
-const PROJECT_TYPES = ["Web app", "AI / Data", "Design", "Something else"];
+const PROJECT_TYPES = ["Web System", "AI & Data", "Brand & UI", "Consultation"];
+
+const CLOSING_WORDS =
+  "Let’s close the gap between what you build and how it looks.".split(" ");
 
 const CSS = `
 @keyframes ct-draw { to { stroke-dashoffset: 0; } }
 .ct-check-circle { stroke-dasharray: 151; stroke-dashoffset: 151; animation: ct-draw .7s cubic-bezier(.65,0,.35,1) .05s forwards; }
 .ct-check-tick   { stroke-dasharray: 36;  stroke-dashoffset: 36;  animation: ct-draw .45s cubic-bezier(.65,0,.35,1) .6s forwards; }
-.ct-link { position: relative; display: inline-block; }
-.ct-link::after {
-  content: ""; position: absolute; left: 0; bottom: -2px; height: 1px; width: 100%;
-  background: currentColor; transform: scaleX(0); transform-origin: right;
-  transition: transform .45s cubic-bezier(.65,0,.35,1);
-}
-.ct-link:hover::after, .ct-link:focus-visible::after { transform: scaleX(1); transform-origin: left; }
 @media (prefers-reduced-motion: reduce) {
   .ct-check-circle, .ct-check-tick { animation: none; stroke-dashoffset: 0; }
 }
 `;
 
-function Label({ children }: { children: React.ReactNode }) {
+/** Interactive pixelated value-noise pointer scuff trail matching jeppesen.dev ClosingCta */
+function NoiseTrailCanvas({
+  containerRef,
+  disabled,
+}: {
+  containerRef: React.RefObject<HTMLElement | null>;
+  disabled: boolean;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    if (disabled) return;
+    if (typeof window === "undefined") return;
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+
+    const canvas = canvasRef.current;
+    const container = containerRef.current;
+    if (!canvas || !container) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const CELL = 6;
+    let cols = 0;
+    let rows = 0;
+    let raf = 0;
+    const stamps: Array<{ x: number; y: number; born: number }> = [];
+
+    const resize = () => {
+      const rect = container.getBoundingClientRect();
+      cols = Math.max(1, Math.ceil(rect.width / CELL));
+      rows = Math.max(1, Math.ceil(rect.height / CELL));
+      canvas.width = cols;
+      canvas.height = rows;
+    };
+
+    const hash = (x: number, y: number, seed: number) => {
+      const n = Math.sin(x * 127.1 + y * 311.7 + seed * 74.7) * 43758.5453;
+      return n - Math.floor(n);
+    };
+
+    const render = (now: number) => {
+      ctx.clearRect(0, 0, cols, rows);
+      const isDark = document.documentElement.classList.contains("dark");
+      const rgb = isDark ? "242, 237, 228" : "37, 37, 37";
+      const boilTick = Math.floor(now / 75);
+      const LIFETIME = 320;
+      const RADIUS = 11;
+
+      for (let i = stamps.length - 1; i >= 0; i--) {
+        const s = stamps[i];
+        const age = now - s.born;
+        if (age >= LIFETIME) {
+          stamps.splice(i, 1);
+          continue;
+        }
+        const fade = 1 - age / LIFETIME;
+        const cx = Math.floor(s.x / CELL);
+        const cy = Math.floor(s.y / CELL);
+
+        for (let dy = -RADIUS; dy <= RADIUS; dy++) {
+          for (let dx = -RADIUS; dx <= RADIUS; dx++) {
+            const dist = Math.hypot(dx, dy);
+            if (dist > RADIUS) continue;
+            const px = cx + dx;
+            const py = cy + dy;
+            if (px < 0 || py < 0 || px >= cols || py >= rows) continue;
+            const n = hash(px, py, boilTick);
+            const falloff = 1 - dist / RADIUS;
+            if (n < falloff * 0.65) {
+              const alpha = falloff * fade * 0.24;
+              ctx.fillStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
+              ctx.fillRect(px, py, 1, 1);
+            }
+          }
+        }
+      }
+
+      if (stamps.length > 0 && !document.hidden) {
+        raf = requestAnimationFrame(render);
+      } else {
+        raf = 0;
+      }
+    };
+
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      const rect = container.getBoundingClientRect();
+      stamps.push({
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top,
+        born: performance.now(),
+      });
+      if (stamps.length > 36) stamps.shift();
+      if (!raf) raf = requestAnimationFrame(render);
+    };
+
+    resize();
+    window.addEventListener("resize", resize, { passive: true });
+    container.addEventListener("pointermove", onMove, { passive: true });
+
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener("resize", resize);
+      container.removeEventListener("pointermove", onMove);
+    };
+  }, [containerRef, disabled]);
+
   return (
-    <span className="font-mono text-xs uppercase tracking-[0.22em] text-[var(--muted)]">
-      {children}
-    </span>
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-0 h-full w-full"
+      style={{ imageRendering: "pixelated" }}
+    />
   );
 }
 
-function SocialButton({ href, label }: { href: string; label: string }) {
-  const reducedMotion = usePrefersReducedMotion();
-  const magnetic = useMagnetic<HTMLAnchorElement>(0.2, reducedMotion);
+/** Architectural SwapCTA button matching jeppesen.dev ClosingCta */
+function SwapCtaButton({
+  label,
+  onClick,
+  magneticRef,
+  onMouseMove,
+  onMouseLeave,
+}: {
+  label: string;
+  onClick: () => void;
+  magneticRef: React.RefObject<HTMLButtonElement | null>;
+  onMouseMove: React.MouseEventHandler<HTMLButtonElement>;
+  onMouseLeave: React.MouseEventHandler<HTMLButtonElement>;
+}) {
+  const [hovered, setHovered] = useState(false);
 
   return (
-    <motion.a
-      whileHover={{ scale: 1.03, x: 2 }}
-      whileTap={{ scale: 0.97 }}
-      ref={magnetic.ref}
-      onMouseMove={magnetic.onMouseMove}
-      onMouseLeave={magnetic.onMouseLeave}
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="group inline-flex h-10 items-center justify-between gap-3.5 rounded-[4px] border border-[var(--line)] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)] hover:bg-[var(--surface-strong)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5b5b5b] sm:h-11 sm:gap-4 sm:px-4 sm:text-sm"
+    <button
+      ref={magneticRef}
+      type="button"
+      onClick={onClick}
+      onMouseEnter={() => setHovered(true)}
+      onMouseMove={onMouseMove}
+      onMouseLeave={(e) => {
+        setHovered(false);
+        onMouseLeave(e);
+      }}
+      className="group relative inline-flex items-center gap-2.5 rounded-[4px] bg-[var(--ink)] py-3 pl-4 pr-[21px] font-sans text-[clamp(1rem,0.96rem+0.18vw,1.25rem)] font-semibold leading-[1.25] text-[var(--surface)] transition-colors duration-200 hover:bg-[var(--muted)] will-change-transform"
     >
-      <span>{label}</span>
-      <span className="inline-flex h-7 w-7 items-center justify-center rounded-[2.5px] border border-[var(--line)] bg-[var(--surface-strong)] text-[var(--ink)] sm:h-8 sm:w-8">
-        <span className="text-xs transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--ink)]">
-          ↗
-        </span>
+      <span
+        aria-hidden="true"
+        className="relative inline-flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden"
+      >
+        <svg
+          viewBox="0 0 100 100"
+          className={`h-full w-full fill-current transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            hovered ? "scale-75 rotate-45 opacity-0" : "scale-100 rotate-0 opacity-100"
+          }`}
+        >
+          <polygon points="100,42.4 68.2,42.4 90.7,20 80,9.3 57.6,31.8 57.6,0 42.4,0 42.4,31.8 20,9.3 9.3,20 31.8,42.4 0,42.4 0,57.6 31.8,57.6 9.3,80 20,90.7 42.4,68.2 42.4,100 57.6,100 57.6,68.2 80,90.7 90.7,80 68.2,57.6 100,57.6" />
+        </svg>
+        <svg
+          viewBox="0 0 100 100"
+          className={`absolute inset-0 h-full w-full fill-current transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            hovered ? "translate-x-0 scale-100 opacity-100" : "-translate-x-2 scale-75 opacity-0"
+          }`}
+        >
+          <polygon points="100,41.2 80,28 73.3,23.6 37.3,0 17.4,13.1 59.3,40.6 0,40.6 0,59.3 59.3,59.3 17.4,86.7 37.3,99.9 73.3,76.1 100,58.7" />
+        </svg>
       </span>
-    </motion.a>
+      <span>{label}</span>
+    </button>
   );
 }
 
-/** Filled field with a compact label and a clear, quiet focus state. */
-function FloatingField({
+function EditorialField({
   id,
   label,
   type = "text",
   multiline = false,
   autoComplete,
+  inputRef,
 }: {
   id: string;
   label: string;
   type?: string;
   multiline?: boolean;
   autoComplete?: string;
+  inputRef?: React.RefObject<HTMLInputElement | null>;
 }) {
   const base =
-    "peer w-full rounded-[4px] border border-[var(--line)] bg-[var(--surface)] px-3.5 pb-2.5 pt-6 text-sm text-[var(--ink)] placeholder-transparent transition-colors duration-200 focus:border-[var(--flame)] focus:bg-[var(--surface-strong)] focus:outline-none sm:px-4 sm:pb-3 sm:pt-7 sm:text-base";
+    "peer w-full rounded-[4px] bg-[var(--page)] px-4 pb-3 pt-7 font-sans text-base font-medium text-[var(--ink)] placeholder-transparent shadow-[inset_0_0_0_1px_var(--line)] transition-shadow duration-200 focus:shadow-[inset_0_0_0_1.5px_var(--ink)] focus:outline-none";
 
   return (
     <div className="relative">
@@ -90,10 +232,11 @@ function FloatingField({
           required
           rows={3}
           placeholder=" "
-          className={`${base} min-h-24 resize-y sm:min-h-28`}
+          className={`${base} min-h-28 resize-y`}
         />
       ) : (
         <input
+          ref={inputRef}
           id={id}
           name={id}
           type={type}
@@ -106,14 +249,10 @@ function FloatingField({
       )}
       <label
         htmlFor={id}
-        className="pointer-events-none absolute left-3.5 top-2 text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--muted)] transition-colors duration-200 peer-focus:text-[var(--flame)] peer-[:not(:placeholder-shown)]:text-[var(--flame)] sm:left-4 sm:top-2.5 sm:text-xs"
+        className="pointer-events-none absolute left-4 top-2.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--muted)] transition-colors duration-200 peer-focus:text-[var(--ink)] peer-[:not(:placeholder-shown)]:text-[var(--ink)]"
       >
         {label}
       </label>
-      <span
-        aria-hidden="true"
-        className="hidden"
-      />
     </div>
   );
 }
@@ -121,13 +260,19 @@ function FloatingField({
 export function Contact() {
   const reducedMotion = usePrefersReducedMotion();
   const sectionRef = useRef<HTMLElement>(null);
+  const ctaBandRef = useRef<HTMLDivElement>(null);
+  const writeOnRef = useRef<HTMLDivElement>(null);
+  const formPanelRef = useRef<HTMLDivElement>(null);
+  const nameInputRef = useRef<HTMLInputElement>(null);
   const successRef = useRef<HTMLDivElement>(null);
   const mountedRef = useRef(true);
+  const filterId = useId().replace(/:/g, "");
 
   const [phase, setPhase] = useState<Phase>("idle");
   const [errorMessage, setErrorMessage] = useState("");
   const [copied, setCopied] = useState(false);
 
+  const ctaMagnetic = useMagnetic<HTMLButtonElement>(0.18, reducedMotion);
   const submitMagnetic = useMagnetic<HTMLButtonElement>(0.15, reducedMotion);
 
   useEffect(() => {
@@ -137,12 +282,37 @@ export function Contact() {
     };
   }, []);
 
-  /* Move focus to the confirmation so screen-reader users hear it */
   useEffect(() => {
     if (phase === "success") {
       successRef.current?.focus();
     }
   }, [phase]);
+
+  /* Scroll-scrubbed word-by-word reveal for the closing CTA headline */
+  useGSAP(
+    () => {
+      if (reducedMotion || !writeOnRef.current) return;
+      const wordEls = writeOnRef.current.querySelectorAll<HTMLElement>("[data-cta-word]");
+      if (!wordEls.length) return;
+
+      gsap.fromTo(
+        wordEls,
+        { opacity: 0 },
+        {
+          opacity: 1,
+          stagger: 0.2,
+          ease: "none",
+          scrollTrigger: {
+            trigger: writeOnRef.current,
+            start: "top 85%",
+            end: "center 48%",
+            scrub: true,
+          },
+        },
+      );
+    },
+    { scope: sectionRef, dependencies: [reducedMotion] },
+  );
 
   const handleCopyEmail = async () => {
     try {
@@ -157,8 +327,20 @@ export function Contact() {
       document.execCommand("copy");
       document.body.removeChild(ta);
     }
+    playSuccess();
     setCopied(true);
     window.setTimeout(() => mountedRef.current && setCopied(false), 2200);
+  };
+
+  const handleJumpToForm = () => {
+    playClick("interactive");
+    if (formPanelRef.current) {
+      scrollToTarget(formPanelRef.current, {
+        offset: -80,
+        duration: 0.85,
+        onComplete: () => nameInputRef.current?.focus({ preventScroll: true }),
+      });
+    }
   };
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -173,7 +355,6 @@ export function Contact() {
 
     const data = new FormData(e.currentTarget);
 
-    // Honeypot: bots tick the hidden box. Pretend it worked, send nothing.
     if (data.get("botcheck")) {
       setPhase("success");
       return;
@@ -199,6 +380,7 @@ export function Contact() {
       if (!mountedRef.current) return;
 
       if (res.ok && json?.success) {
+        playSuccess();
         setPhase("success");
       } else {
         setPhase("error");
@@ -227,198 +409,269 @@ export function Contact() {
     <section
       id="contact"
       ref={sectionRef}
-      className="relative flex flex-col justify-center scroll-mt-16 overflow-hidden border-t border-[var(--line)] bg-[var(--page)] py-[var(--section-low)] text-[var(--ink)] sm:scroll-mt-20 md:scroll-mt-24"
+      aria-label="Contact"
+      className="relative isolate scroll-mt-16 bg-[var(--page)] text-[var(--ink)] transition-colors duration-300"
     >
       <style>{CSS}</style>
 
-      <Container className="relative z-10 my-auto">
-        {/* Editorial Header */}
-        <div className="mb-10 flex items-center justify-between border-b border-[var(--line)] pb-4 font-mono text-xs uppercase tracking-[0.18em] text-[var(--muted)]">
-          <span>Contact</span>
-          <span className="hidden sm:inline">Response within 12h</span>
-        </div>
+      {/* ── 1. Closing CTA Band (exact jeppesen.dev centered write-on + noise trail) ── */}
+      <div
+        ref={ctaBandRef}
+        className="relative flex min-h-[82svh] w-full items-center justify-center overflow-hidden px-[var(--site-margin)] py-[var(--section-high)]"
+      >
+        <NoiseTrailCanvas containerRef={ctaBandRef} disabled={reducedMotion} />
 
-        <div className="flex flex-col items-start gap-8 lg:flex-row lg:gap-12 xl:gap-16">
-          {/* Left: intro + details */}
-          <motion.div
-            initial={reducedMotion ? false : { opacity: 0, y: 24 }}
-            whileInView={reducedMotion ? undefined : { opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-40px" }}
-            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-            className="flex w-full flex-col gap-6 lg:w-[45%]"
-          >
-            <div>
-              <GooeyTextReveal
-                mode="scroll"
-                start="top 85%"
-                blurAmount={0.35}
-                duration={1.4}
-                stagger={0.08}
-                disabled={reducedMotion}
-              >
-                <h2 className="font-sans text-[clamp(2.2rem,4.5vw,3.8rem)] font-extrabold leading-[1.02] tracking-tight text-[var(--ink)]">
-                  Let&rsquo;s engineer something resilient.
-                </h2>
-              </GooeyTextReveal>
-              <p className="mt-3 max-w-md text-sm font-normal leading-relaxed text-[var(--muted)] sm:mt-4 sm:text-base">
-                Whether you have an upcoming project, a freelance contract, or an architectural
-                data challenge, my inbox is always open.
-              </p>
-            </div>
-
-            <dl className="divide-y divide-[var(--line)] border-y border-[var(--line)] font-mono text-xs">
-              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5 sm:py-3">
-                <dt className="uppercase tracking-[0.18em] text-[var(--muted)]">
-                  [DIRECT EMAIL]
-                </dt>
-                <dd className="flex items-center gap-3">
-                  <a
-                    href={`mailto:${CONTACT_EMAIL}`}
-                    className="ct-link font-sans text-sm font-bold text-[var(--ink)]"
-                  >
-                    {CONTACT_EMAIL}
-                  </a>
-                  <button
-                    type="button"
-                    onClick={handleCopyEmail}
-                    aria-live="polite"
-                    className="rounded-sm border border-[var(--line)] px-2 py-0.5 text-[10px] uppercase tracking-[0.14em] text-[var(--muted)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)] hover:bg-[var(--surface-strong)]"
-                  >
-                    {copied ? "Copied ✓" : "Copy"}
-                  </button>
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-4 py-2.5 sm:py-3">
-                <dt className="uppercase tracking-[0.18em] text-[var(--muted)]">
-                  [RESPONSE TIME]
-                </dt>
-                <dd className="font-sans font-semibold text-[var(--ink)]">Under 12 hours</dd>
-              </div>
-              <div className="flex items-center justify-between gap-4 py-2.5 sm:py-3">
-                <dt className="uppercase tracking-[0.18em] text-[var(--muted)]">
-                  [LOCATION & TIME]
-                </dt>
-                <dd className="font-sans font-semibold text-[var(--ink)]">New Delhi, IN · IST (UTC+5:30)</dd>
-              </div>
-              <div className="flex items-center justify-between gap-4 py-2.5 sm:py-3">
-                <dt className="uppercase tracking-[0.18em] text-[var(--muted)]">
-                  [ENGAGEMENT]
-                </dt>
-                <dd className="flex items-center gap-2 font-sans font-bold text-[var(--ink)]">
-                  <span className="h-2 w-2 rounded-full bg-[var(--ink)]" />
-                  Open for Freelance &amp; Full-time Roles
-                </dd>
-              </div>
-            </dl>
-
-            <div className="flex flex-wrap gap-2 sm:gap-2.5">
-              <SocialButton
-                href={`mailto:${CONTACT_EMAIL}?subject=15-min%20Intro%20Call%20with%20Ayush`}
-                label="Book 15-min Call"
+        {/* Subtle SVG displacement noise for the ghost headline layer */}
+        <svg className="pointer-events-none absolute h-0 w-0" aria-hidden="true">
+          <defs>
+            <filter id={`cta-ghost-${filterId}`} x="-10%" y="-10%" width="120%" height="120%">
+              <feTurbulence
+                type="fractalNoise"
+                baseFrequency="0.65"
+                numOctaves="2"
+                seed="11"
+                result="noise"
               />
-              <SocialButton href="https://linkedin.com/in/ayush-singh-643a4b25a" label="LinkedIn" />
-              <SocialButton href="https://github.com/codewith-Yush" label="GitHub" />
-            </div>
-          </motion.div>
+              <feDisplacementMap
+                in="SourceGraphic"
+                in2="noise"
+                scale="2.2"
+                xChannelSelector="R"
+                yChannelSelector="G"
+              />
+            </filter>
+          </defs>
+        </svg>
 
-          {/* Right: form / confirmation */}
-          <motion.div
-            initial={reducedMotion ? false : { opacity: 0, y: 24 }}
-            whileInView={reducedMotion ? undefined : { opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-40px" }}
-            transition={{ duration: 0.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-            className="w-full lg:w-[55%]"
+        <div className="relative z-10 mx-auto grid w-full max-w-none grid-cols-12 gap-[var(--gutter)]">
+          <div
+            ref={writeOnRef}
+            className="col-span-12 justify-self-center text-center md:col-span-10 md:col-start-2"
           >
-            <AnimatePresence mode="wait">
-              {phase === "success" ? (
-                <motion.div
-                  key="success-card"
-                  initial={{ opacity: 0, scale: 0.96, y: 16 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.96, y: -16 }}
-                  transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                  ref={successRef}
-                  tabIndex={-1}
-                  role="status"
-                  className="flex min-h-[22rem] flex-col items-start justify-center rounded-[4px] border border-[var(--line)] bg-[var(--surface)] p-6 shadow-sm focus:outline-none sm:min-h-[26rem] sm:p-10"
+            <div className="relative font-display text-[clamp(2.25rem,1.4612rem+3.3657vw,5.5rem)] font-[580] leading-[1.02] tracking-[-0.03em]">
+              {!reducedMotion && (
+                <p
+                  aria-hidden="true"
+                  className="pointer-events-none select-none opacity-30"
+                  style={{ filter: `url(#cta-ghost-${filterId})` }}
                 >
-                  <svg
-                    viewBox="0 0 52 52"
-                    className="h-12 w-12 text-[var(--ink)] sm:h-14 sm:w-14"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
+                  {CLOSING_WORDS.map((word, idx) => (
+                    <span key={`g-${word}-${idx}`} className="mr-[0.24em] inline-block">
+                      {word}
+                    </span>
+                  ))}
+                </p>
+              )}
+
+              <h2 className={reducedMotion ? "" : "absolute inset-0"}>
+                {CLOSING_WORDS.map((word, idx) => (
+                  <span
+                    key={`s-${word}-${idx}`}
+                    data-cta-word
+                    className={`mr-[0.24em] inline-block ${reducedMotion ? "" : "opacity-0"}`}
                   >
-                    <circle className="ct-check-circle" cx="26" cy="26" r="24" />
-                    <path className="ct-check-tick" d="M15 27l8 8 14-16" />
-                  </svg>
-                  <h3 className="mt-6 font-sans text-2xl font-bold uppercase tracking-[-0.04em] sm:mt-8 sm:text-3xl lg:text-4xl text-[var(--ink)]">
-                    Message sent.
-                  </h3>
-                  <p className="mt-2.5 max-w-sm text-sm leading-relaxed text-[var(--muted)] sm:mt-3 sm:text-base">
-                    Thanks for reaching out. I&rsquo;ll reply to your email within 12 hours.
-                  </p>
-                  <motion.button
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    type="button"
-                    onClick={() => {
-                      setPhase("idle");
-                      setErrorMessage("");
-                    }}
-                    className="mt-6 inline-flex h-[46px] items-center justify-center rounded-[4px] border border-[var(--line)] bg-[var(--surface-strong)] px-5 text-xs font-semibold text-[var(--ink)] transition-colors hover:border-[var(--flame)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--flame)] sm:mt-8 sm:px-6 sm:text-sm"
-                  >
-                    Send another
-                  </motion.button>
-                </motion.div>
-              ) : (
-                <motion.form
-                  key="contact-form"
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -16 }}
-                  transition={{ duration: 0.35, ease: "easeOut" }}
-                  onSubmit={handleSubmit}
-                  aria-busy={sending}
-                  className="relative rounded-[4px] border border-[var(--line)] bg-[var(--surface)] p-5 transition-colors duration-200 hover:border-[var(--ink)]/40 sm:p-7 md:p-10"
-                >
-                  {/* Web3Forms fields */}
-                  <input type="hidden" name="access_key" value={WEB3FORMS_KEY ?? ""} />
-                  <input
-                    type="hidden"
-                    name="subject"
-                    value="New portfolio message from Ayush Singh Portfolio"
-                  />
-                  <input type="hidden" name="from_name" value="Portfolio Contact Form" />
-                  <input
-                    type="checkbox"
-                    name="botcheck"
-                    className="hidden"
+                    {word}
+                  </span>
+                ))}
+              </h2>
+            </div>
+
+            <div className="mt-10 flex flex-wrap items-center justify-center gap-4 md:mt-14">
+              <SwapCtaButton
+                label="Start a project"
+                onClick={handleJumpToForm}
+                magneticRef={ctaMagnetic.ref}
+                onMouseMove={ctaMagnetic.onMouseMove}
+                onMouseLeave={ctaMagnetic.onMouseLeave}
+              />
+
+              <button
+                type="button"
+                onClick={handleCopyEmail}
+                aria-live="polite"
+                className="inline-flex items-center gap-2 rounded-[4px] bg-[var(--page)] px-4 py-3 font-sans text-[clamp(1rem,0.96rem+0.18vw,1.25rem)] font-semibold leading-[1.25] text-[var(--ink)] shadow-[inset_0_0_0_1px_rgba(37,37,37,0.2)] transition-colors duration-200 hover:bg-[var(--surface)] dark:shadow-[inset_0_0_0_1px_rgba(242,237,228,0.22)]"
+              >
+                {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
+                <span>{copied ? "Email copied" : CONTACT_EMAIL}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ── 2. Minimal Architectural Inquiry Card ── */}
+      <div
+        ref={formPanelRef}
+        className="px-[var(--site-margin)] pb-[var(--section-high)]"
+      >
+        <motion.div
+          initial={reducedMotion ? false : { opacity: 0, y: 24 }}
+          whileInView={reducedMotion ? undefined : { opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+          className="rounded-[4px] bg-[color-mix(in_oklab,var(--ink)_5%,transparent)] p-4 md:p-10"
+        >
+          <div className="grid grid-cols-12 gap-[var(--gutter)]">
+            {/* Left Info Column (5 cols) */}
+            <div className="col-span-12 flex flex-col justify-between gap-8 lg:col-span-5">
+              <div>
+                <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--muted)]">
+                  Direct Inquiry
+                </p>
+                <h3 className="mt-3 font-display text-[clamp(1.65rem,1.2rem+1.5vw,2.65rem)] font-[580] leading-[1.08] tracking-[-0.02em] text-[var(--ink)]">
+                  Tell me about your project.
+                </h3>
+                <p className="mt-4 max-w-[44ch] font-sans text-[clamp(1rem,0.96rem+0.18vw,1.2rem)] font-medium leading-[1.4] text-[var(--muted)]">
+                  Whether it’s a full-stack web product, a data &amp; Power BI system, or a brand-led interface, I reply within 12 hours.
+                </p>
+              </div>
+
+              <dl className="divide-y divide-[var(--line)] border-y border-[var(--line)] font-sans text-sm">
+                <div className="flex items-center justify-between gap-4 py-3">
+                  <dt className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
+                    Availability
+                  </dt>
+                  <dd className="flex items-center gap-2 font-semibold text-[var(--ink)]">
+                    <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
+                    Freelance &amp; Full-time
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-4 py-3">
+                  <dt className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
+                    Location
+                  </dt>
+                  <dd className="font-semibold text-[var(--ink)]">New Delhi, India (IST)</dd>
+                </div>
+                <div className="flex items-center justify-between gap-4 py-3">
+                  <dt className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
+                    Channels
+                  </dt>
+                  <dd className="flex items-center gap-4">
+                    <a
+                      href={personalInfo.linkedin}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => playClick()}
+                      className="inline-flex items-center gap-1 font-semibold text-[var(--ink)] underline-offset-4 hover:underline"
+                    >
+                      LinkedIn <ArrowUpRight className="h-3.5 w-3.5" />
+                    </a>
+                    <a
+                      href={personalInfo.github}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => playClick()}
+                      className="inline-flex items-center gap-1 font-semibold text-[var(--ink)] underline-offset-4 hover:underline"
+                    >
+                      GitHub <ArrowUpRight className="h-3.5 w-3.5" />
+                    </a>
+                  </dd>
+                </div>
+              </dl>
+            </div>
+
+            {/* Right Form Column (7 cols) */}
+            <div className="col-span-12 lg:col-span-7">
+              <AnimatePresence mode="wait">
+                {phase === "success" ? (
+                  <motion.div
+                    key="success-card"
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -12 }}
+                    transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                    ref={successRef}
                     tabIndex={-1}
-                    autoComplete="off"
-                  />
+                    role="status"
+                    className="flex min-h-[22rem] flex-col items-start justify-center rounded-[4px] bg-[var(--page)] p-6 shadow-[inset_0_0_0_1px_var(--line)] focus:outline-none sm:p-10"
+                  >
+                    <svg
+                      viewBox="0 0 52 52"
+                      className="h-12 w-12 text-[var(--ink)]"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <circle className="ct-check-circle" cx="26" cy="26" r="24" />
+                      <path className="ct-check-tick" d="M15 27l8 8 14-16" />
+                    </svg>
+                    <h4 className="mt-6 font-display text-3xl font-[580] tracking-tight text-[var(--ink)]">
+                      Message sent.
+                    </h4>
+                    <p className="mt-2 max-w-sm font-sans text-base text-[var(--muted)]">
+                      Thanks for reaching out. I&rsquo;ll get back to you within 12 hours.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playTab();
+                        setPhase("idle");
+                        setErrorMessage("");
+                      }}
+                      className="mt-6 inline-flex items-center rounded-[2.5px] bg-[var(--ink)] px-4 py-2.5 font-sans text-sm font-semibold text-[var(--page)] transition-opacity hover:opacity-90"
+                    >
+                      Send another message
+                    </button>
+                  </motion.div>
+                ) : (
+                  <motion.form
+                    key="contact-form"
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -12 }}
+                    transition={{ duration: 0.35, ease: "easeOut" }}
+                    onSubmit={handleSubmit}
+                    aria-busy={sending}
+                    className="grid gap-4 rounded-[4px] bg-[var(--surface)]/65 p-5 shadow-[inset_0_0_0_1px_var(--line)] sm:p-8"
+                  >
+                    <input type="hidden" name="access_key" value={WEB3FORMS_KEY ?? ""} />
+                    <input
+                      type="hidden"
+                      name="subject"
+                      value="New portfolio message from Ayush Singh Portfolio"
+                    />
+                    <input type="hidden" name="from_name" value="Portfolio Contact Form" />
+                    <input
+                      type="checkbox"
+                      name="botcheck"
+                      className="hidden"
+                      tabIndex={-1}
+                      autoComplete="off"
+                    />
 
-                  <div className="mb-5 flex items-center justify-between border-b border-[var(--line)] pb-3 font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--muted)] sm:mb-6">
-                    <span>Project Inquiry</span>
-                    <span>Direct</span>
-                  </div>
-
-                  <div className="grid gap-4 sm:gap-5">
-                    <FloatingField id="name" label="Your name" autoComplete="name" />
-                    <FloatingField id="email" label="Email address" type="email" autoComplete="email" />
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <EditorialField
+                        id="name"
+                        label="Your name"
+                        autoComplete="name"
+                        inputRef={nameInputRef}
+                      />
+                      <EditorialField
+                        id="email"
+                        label="Email address"
+                        type="email"
+                        autoComplete="email"
+                      />
+                    </div>
 
                     <fieldset>
-                      <legend className="mb-2">
-                        <Label>Project type (optional)</Label>
+                      <legend className="mb-2 font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--muted)]">
+                        Project focus (optional)
                       </legend>
                       <div className="flex flex-wrap gap-2">
                         {PROJECT_TYPES.map((t) => (
                           <label key={t} className="cursor-pointer">
-                            <input type="radio" name="project_type" value={t} className="peer sr-only" />
-                            <span className="inline-flex items-center rounded-[2.5px] border border-[var(--line)] bg-[var(--surface-strong)] px-3 py-1.5 text-xs text-[var(--muted)] transition-colors duration-200 hover:border-[var(--flame)] hover:text-[var(--ink)] peer-checked:border-[var(--flame)] peer-checked:bg-[var(--flame)] peer-checked:text-black font-semibold peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--flame)] sm:px-3.5 sm:py-2">
+                            <input
+                              type="radio"
+                              name="project_type"
+                              value={t}
+                              onChange={() => playTab()}
+                              className="peer sr-only"
+                            />
+                            <span className="inline-flex items-center rounded-[2.5px] bg-[var(--page)] px-3 py-1.5 font-sans text-xs font-semibold text-[var(--muted)] shadow-[inset_0_0_0_1px_var(--line)] transition-colors duration-200 hover:text-[var(--ink)] peer-checked:bg-[var(--ink)] peer-checked:text-[var(--page)] peer-checked:shadow-none peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--ink)]">
                               {t}
                             </span>
                           </label>
@@ -426,58 +679,51 @@ export function Contact() {
                       </div>
                     </fieldset>
 
-                    <FloatingField id="message" label="Project scope & brief" multiline />
+                    <EditorialField id="message" label="Project brief" multiline />
 
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-                      <motion.button
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.98 }}
+                    <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
+                      <button
                         ref={submitMagnetic.ref}
                         onMouseMove={submitMagnetic.onMouseMove}
                         onMouseLeave={submitMagnetic.onMouseLeave}
                         type="submit"
                         disabled={sending}
-                        className="btn-neo-base btn-neo-primary group inline-flex h-11 w-full items-center justify-between gap-5 pl-5 pr-2 text-xs font-semibold transition-all disabled:cursor-not-allowed disabled:opacity-60 sm:h-12 sm:w-auto sm:gap-6 sm:pl-6 sm:text-sm"
+                        className="inline-flex items-center gap-2.5 rounded-[2.5px] bg-[var(--ink)] px-5 py-3 font-sans text-sm font-semibold text-[var(--page)] transition-opacity duration-200 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-55 will-change-transform"
                       >
-                        <span>
-                          {sending ? (
-                            <span className="flex items-center gap-2">
-                              <span className="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                              <span>Sending…</span>
-                            </span>
-                          ) : phase === "error" ? (
-                            "Try again"
-                          ) : (
-                            "Send message"
-                          )}
-                        </span>
-                        <span className="btn-icon-pod h-7 w-7 rounded-[2.5px] bg-[var(--page)] text-[var(--ink)] dark:bg-black dark:text-[var(--muted)] sm:h-8 sm:w-8">
-                          <span className="text-xs font-bold transition-transform duration-300 group-hover:translate-x-0.5 sm:text-sm">
-                            →
-                          </span>
-                        </span>
-                      </motion.button>
+                        {sending ? (
+                          <>
+                            <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                            <span>Sending…</span>
+                          </>
+                        ) : phase === "error" ? (
+                          <span>Try again →</span>
+                        ) : (
+                          <span>Send message →</span>
+                        )}
+                      </button>
 
-                      <p className="font-mono text-[11px] text-[var(--muted)] sm:text-xs">
-                        No spam. Only replies.
-                      </p>
+                      <span className="font-mono text-[11px] text-[var(--muted)]">
+                        Direct reply · No spam
+                      </span>
                     </div>
 
                     {phase === "error" && errorMessage && (
                       <p
                         role="alert"
-                        className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs leading-relaxed text-rose-600 dark:text-rose-400 sm:text-sm"
+                        className="rounded-[4px] border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 font-sans text-xs leading-relaxed text-rose-700 dark:text-rose-400 sm:text-sm"
                       >
                         {errorMessage}
                       </p>
                     )}
-                  </div>
-                </motion.form>
-              )}
-            </AnimatePresence>
-          </motion.div>
-        </div>
-      </Container>
+                  </motion.form>
+                )}
+              </AnimatePresence>
+            </div>
+          </div>
+        </motion.div>
+      </div>
     </section>
   );
 }
+
+export default Contact;

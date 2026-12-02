@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Plus, Minus } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Plus } from "lucide-react";
 import { Header } from "../components/Header";
 import { Footer } from "../sections/Footer";
 import { personalInfo, skillGroups } from "../data/portfolio";
@@ -261,12 +261,22 @@ export default function About() {
                       0{tIdx + 1}/0{TESTIMONIALS.length}
                     </span>
                   </div>
-                  <p className="text-xs leading-relaxed text-[#f2ede4]/90 sm:text-sm">
-                    &ldquo;{activeTestimonial.quote}&rdquo;
-                  </p>
-                  <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-[#a3a3a3]">
-                    {activeTestimonial.author}
-                  </p>
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.div
+                      key={tIdx}
+                      initial={reduced ? false : { opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={reduced ? undefined : { opacity: 0, y: -8 }}
+                      transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                    >
+                      <p className="text-xs leading-relaxed text-[#f2ede4]/90 sm:text-sm">
+                        &ldquo;{activeTestimonial.quote}&rdquo;
+                      </p>
+                      <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-[#a3a3a3]">
+                        {activeTestimonial.author}
+                      </p>
+                    </motion.div>
+                  </AnimatePresence>
                 </div>
 
                 <div className="flex flex-wrap gap-2.5">
@@ -312,17 +322,27 @@ export default function About() {
                           className="flex w-full items-center justify-between gap-4 px-5 py-3.5 text-left text-sm font-medium text-[#f2ede4] sm:text-base"
                         >
                           <span>{item.q}</span>
-                          {isOpen ? (
-                            <Minus className="h-4 w-4 shrink-0 text-[#a3a3a3]" />
-                          ) : (
-                            <Plus className="h-4 w-4 shrink-0 text-[#a3a3a3]" />
-                          )}
+                          <Plus
+                            className={`h-4 w-4 shrink-0 text-[#a3a3a3] transition-transform duration-300 ${
+                              isOpen ? "rotate-45 text-[#f2ede4]" : "rotate-0"
+                            }`}
+                          />
                         </button>
-                        {isOpen && (
-                          <div className="px-5 pb-4 text-sm leading-relaxed text-[#a3a3a3]">
-                            {item.a}
-                          </div>
-                        )}
+                        <AnimatePresence initial={false}>
+                          {isOpen && (
+                            <motion.div
+                              initial={reduced ? false : { height: 0, opacity: 0 }}
+                              animate={{ height: "auto", opacity: 1 }}
+                              exit={reduced ? undefined : { height: 0, opacity: 0 }}
+                              transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                              className="overflow-hidden"
+                            >
+                              <div className="px-5 pb-4 text-sm leading-relaxed text-[#a3a3a3]">
+                                {item.a}
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
                       </div>
                     );
                   })}

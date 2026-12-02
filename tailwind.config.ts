@@ -11,9 +11,9 @@ export default {
         blush: "var(--blush)",
         coral: "var(--coral)",
         "coral-hover": "var(--coral-hover)",
-        lavender: "#252525",
-        "electric-blue": "#5b5b5b",
-        "vivid-pink": "#252525",
+        lavender: "var(--lavender)",
+        "electric-blue": "var(--electric-blue)",
+        "vivid-pink": "var(--vivid-pink)",
         page: "var(--page)",
         surface: "var(--surface)",
         "surface-strong": "var(--surface-strong)",
@@ -21,11 +21,12 @@ export default {
         muted: "var(--muted)",
         line: "var(--line)",
         accent: "var(--accent)",
+        "accent-ink": "var(--accent-ink)",
       },
       fontFamily: {
         sans: [
           '"Author"',
-          '"Clash Grotesk"',
+          '"Plus Jakarta Sans"',
           "ui-sans-serif",
           "system-ui",
           "-apple-system",
@@ -35,11 +36,14 @@ export default {
         ],
         display: [
           '"Clash Grotesk"',
-          '"Author"',
+          '"Syne"',
+          '"Plus Jakarta Sans"',
           "sans-serif",
         ],
         grotesk: [
           '"Clash Grotesk"',
+          '"Syne"',
+          '"Plus Jakarta Sans"',
           "sans-serif",
         ],
         serif: [

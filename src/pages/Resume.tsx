@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
+import { motion } from "framer-motion";
 import { ArrowLeft, Printer, Mail, ExternalLink } from "lucide-react";
 import { personalInfo, projects, skillGroups } from "../data/portfolio";
 import { ThemeToggle } from "../components/ThemeToggle";
@@ -53,7 +54,8 @@ export default function Resume() {
       <div className="no-print max-w-4xl mx-auto mb-8 flex items-center justify-between gap-4">
         <Link
           to="/"
-          className="btn-neo-base btn-neo-secondary inline-flex items-center gap-2.5 px-4 py-2 rounded-full font-mono text-[11px] font-semibold uppercase tracking-wider transition-all shadow-sm"
+          viewTransition
+          className="btn-neo-base btn-neo-secondary inline-flex items-center gap-2.5 px-4 py-2 rounded-[2.5px] font-mono text-[11px] font-semibold uppercase tracking-wider transition-all shadow-sm"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>Back to Portfolio</span>
@@ -64,7 +66,7 @@ export default function Resume() {
           <button
             type="button"
             onClick={handlePrint}
-            className="btn-neo-base btn-neo-primary inline-flex items-center gap-2 px-5 py-2 rounded-full font-mono text-[11px] font-semibold uppercase tracking-wider transition-all shadow-md active:scale-95"
+            className="btn-neo-base btn-neo-primary inline-flex items-center gap-2 px-5 py-2 rounded-[2.5px] font-mono text-[11px] font-semibold uppercase tracking-wider transition-all shadow-md active:scale-95"
           >
             <Printer className="h-4 w-4" />
             <span>Print / Save PDF</span>
@@ -73,7 +75,12 @@ export default function Resume() {
       </div>
 
       {/* Main Resume Sheet */}
-      <main className="resume-container max-w-4xl mx-auto rounded-3xl border border-[var(--ink)]/20 dark:border-[var(--line)] bg-[var(--surface)] p-8 sm:p-12 md:p-16 shadow-2xl backdrop-blur-xl">
+      <motion.main
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+        className="resume-container max-w-4xl mx-auto rounded-[4px] border border-[var(--line)] bg-[var(--surface)] p-8 sm:p-12 md:p-16 shadow-xl"
+      >
         {/* Header Block */}
         <header className="border-b border-[var(--line)] pb-8 mb-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -142,7 +149,7 @@ export default function Resume() {
             {skillGroups.map((group) => (
               <div
                 key={group.title}
-                className="rounded-2xl border border-black/5 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.02] p-4"
+                className="rounded-[4px] border border-[var(--line)] bg-[var(--page)] p-4"
               >
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--ink)] mb-1">
                   {group.title}
@@ -251,7 +258,7 @@ export default function Resume() {
           <span>Ayush • Portfolio CV</span>
           <span>Open for Freelance Engagements & Engineering Roles</span>
         </footer>
-      </main>
+      </motion.main>
     </div>
   );
 }

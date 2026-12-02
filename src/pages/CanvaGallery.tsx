@@ -1312,7 +1312,6 @@ export default function CanvaGallery() {
             <div className="hidden md:flex items-center gap-8">
               {[
                 ["Work", "/#work"],
-                ["Skills", "/#skills"],
                 ["Contact", "/#contact"],
               ].map(([label, href]) => (
                 <Link

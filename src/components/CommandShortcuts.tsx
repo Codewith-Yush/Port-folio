@@ -1,232 +1,379 @@
-import { useEffect, useState, startTransition } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Command, X, Sun, Moon, Volume2, VolumeX, ArrowUp, Briefcase, Code, Mail, Layers, FileText } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUp,
+  Briefcase,
+  Command,
+  Copy,
+  FileText,
+  Layers,
+  Mail,
+  Moon,
+  Search,
+  Sun,
+  User,
+  Volume2,
+  VolumeX,
+  X,
+} from "lucide-react";
 import { useTheme } from "../hooks/useTheme";
+import { personalInfo, projects } from "../data/portfolio";
 import { isSoundFxEnabled, toggleSoundFx, playClick, playSwitch, playTab } from "../utils/soundEffects";
 import { scrollToSection } from "../utils/scrollToSection";
 
+type CommandAction = {
+  id: string;
+  label: string;
+  group: "Navigate" | "Projects" | "Actions";
+  shortcut?: string;
+  icon: React.ReactNode;
+  run: () => void;
+};
+
 export function CommandShortcuts() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { theme, toggleTheme } = useTheme();
   const [isOpen, setIsOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [selectedIdx, setSelectedIdx] = useState(0);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
-    setTimeout(() => {
-      setToastMessage((curr) => (curr === msg ? null : curr));
-    }, 1800);
+    window.setTimeout(() => setToastMessage(null), 2200);
   };
 
-  const scrollToTarget = (targetId: string, label: string) => {
-    playTab();
-    scrollToSection(targetId);
-    showToast(`Navigated to ${label}`);
+  const goSection = (hash: string, label: string) => {
+    setIsOpen(false);
+    if (location.pathname !== "/") {
+      navigate("/" + hash);
+      return;
+    }
+    scrollToSection(hash);
+    showToast(`Jumped to ${label}`);
   };
+
+  const actions: CommandAction[] = useMemo(
+    () => [
+      {
+        id: "home",
+        label: "Home",
+        group: "Navigate",
+        shortcut: "H",
+        icon: <ArrowUp className="h-3.5 w-3.5" />,
+        run: () => {
+          setIsOpen(false);
+          if (location.pathname !== "/") navigate("/");
+          else scrollToSection("#hero");
+        },
+      },
+      {
+        id: "about",
+        label: "About Ayush",
+        group: "Navigate",
+        shortcut: "A",
+        icon: <User className="h-3.5 w-3.5" />,
+        run: () => {
+          setIsOpen(false);
+          navigate("/about");
+        },
+      },
+      {
+        id: "projects",
+        label: "All Projects",
+        group: "Navigate",
+        shortcut: "P",
+        icon: <Briefcase className="h-3.5 w-3.5" />,
+        run: () => {
+          setIsOpen(false);
+          navigate("/projects");
+        },
+      },
+      {
+        id: "services",
+        label: "Services",
+        group: "Navigate",
+        icon: <Layers className="h-3.5 w-3.5" />,
+        run: () => goSection("#services", "Services"),
+      },
+      {
+        id: "contact",
+        label: "Contact & Inquiry",
+        group: "Navigate",
+        shortcut: "C",
+        icon: <Mail className="h-3.5 w-3.5" />,
+        run: () => goSection("#contact", "Contact"),
+      },
+      {
+        id: "resume",
+        label: "View Résumé",
+        group: "Navigate",
+        shortcut: "R",
+        icon: <FileText className="h-3.5 w-3.5" />,
+        run: () => {
+          setIsOpen(false);
+          navigate("/resume");
+        },
+      },
+      ...projects.map((p) => ({
+        id: `proj-${p.slug}`,
+        label: p.title,
+        group: "Projects" as const,
+        icon: <ArrowRight className="h-3.5 w-3.5" />,
+        run: () => {
+          setIsOpen(false);
+          navigate(`/projects/${p.slug}`);
+        },
+      })),
+      {
+        id: "copy-email",
+        label: `Copy Email (${personalInfo.email})`,
+        group: "Actions",
+        icon: <Copy className="h-3.5 w-3.5" />,
+        run: async () => {
+          try {
+            await navigator.clipboard.writeText(personalInfo.email);
+          } catch {
+            // fallback ignored
+          }
+          setIsOpen(false);
+          showToast("Email copied to clipboard");
+        },
+      },
+      {
+        id: "theme",
+        label: `Switch to ${theme === "dark" ? "Light" : "Dark"} Mode`,
+        group: "Actions",
+        shortcut: "T",
+        icon: theme === "dark" ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />,
+        run: () => {
+          playSwitch();
+          toggleTheme();
+          setIsOpen(false);
+          showToast(theme === "dark" ? "Light mode active" : "Dark mode active");
+        },
+      },
+      {
+        id: "sound",
+        label: isSoundFxEnabled() ? "Mute UI Sound FX" : "Enable UI Sound FX",
+        group: "Actions",
+        shortcut: "M",
+        icon: isSoundFxEnabled() ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />,
+        run: () => {
+          const next = toggleSoundFx();
+          setIsOpen(false);
+          showToast(next ? "Sound FX enabled" : "Sound FX muted");
+        },
+      },
+    ],
+    [location.pathname, navigate, theme, toggleTheme],
+  );
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return actions;
+    return actions.filter(
+      (a) => a.label.toLowerCase().includes(q) || a.group.toLowerCase().includes(q),
+    );
+  }, [actions, query]);
+
+  useEffect(() => {
+    setSelectedIdx(0);
+  }, [query, isOpen]);
+
+  useEffect(() => {
+    if (isOpen) {
+      window.setTimeout(() => inputRef.current?.focus(), 40);
+    } else {
+      setQuery("");
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        playTab();
+        setIsOpen((prev) => !prev);
+        return;
+      }
+
+      if (isOpen) {
+        if (e.key === "Escape") {
+          setIsOpen(false);
+        } else if (e.key === "ArrowDown") {
+          e.preventDefault();
+          setSelectedIdx((i) => (filtered.length ? (i + 1) % filtered.length : 0));
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          setSelectedIdx((i) => (filtered.length ? (i - 1 + filtered.length) % filtered.length : 0));
+        } else if (e.key === "Enter" && filtered[selectedIdx]) {
+          e.preventDefault();
+          playClick();
+          filtered[selectedIdx].run();
+        }
+        return;
+      }
+
       if (
-        target &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.isContentEditable)
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement ||
+        (e.target instanceof HTMLElement && e.target.isContentEditable)
       ) {
         return;
       }
 
       const key = e.key.toLowerCase();
-
-      if (e.key === "?" || (e.shiftKey && e.key === "/")) {
+      if (key === "?") {
         e.preventDefault();
-        playClick();
+        playTab();
         setIsOpen((prev) => !prev);
-        return;
-      }
-
-      if (e.key === "Escape") {
-        if (isOpen) {
-          playClick();
-          setIsOpen(false);
-        }
-        return;
-      }
-
-      switch (key) {
-        case "t":
-          e.preventDefault();
-          playSwitch();
-          toggleTheme();
-          showToast(`Theme switched to ${theme === "dark" ? "Light" : "Dark"} mode`);
-          break;
-
-        case "m":
-          e.preventDefault();
-          const nextSound = toggleSoundFx();
-          showToast(nextSound ? "Sound Effects: Enabled" : "Sound Effects: Muted");
-          break;
-
-        case "p":
-          e.preventDefault();
-          scrollToTarget("#work", "Projects");
-          break;
-
-        case "g":
-          e.preventDefault();
-          playClick();
-          startTransition(() => {
-            navigate("/canva-gallery");
-          });
-          showToast("Opening Canva Design Gallery");
-          break;
-
-        case "r":
-          e.preventDefault();
-          playClick();
-          startTransition(() => {
-            navigate("/resume");
-          });
-          showToast("Opening Resume / CV");
-          break;
-
-        case "s":
-          e.preventDefault();
-          scrollToTarget("#skills", "Skills");
-          break;
-
-        case "c":
-          e.preventDefault();
-          scrollToTarget("#contact", "Contact");
-          break;
-
-        case "b":
-          e.preventDefault();
-          scrollToTarget("#hero", "Top of Page");
-          break;
-
-        default:
-          break;
+      } else if (key === "t") {
+        playSwitch();
+        toggleTheme();
+        showToast(theme === "dark" ? "Light mode active" : "Dark mode active");
+      } else if (key === "m") {
+        const next = toggleSoundFx();
+        showToast(next ? "Sound FX enabled" : "Sound FX muted");
+      } else if (key === "b") {
+        playClick();
+        if (location.pathname !== "/") navigate("/");
+        else scrollToSection("#hero");
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [theme, isOpen, toggleTheme, navigate]);
-
-  const shortcuts = [
-    { key: "T", label: "Toggle Theme (Light / Dark)", icon: theme === "dark" ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" /> },
-    { key: "M", label: "Toggle UI Sound FX", icon: isSoundFxEnabled() ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" /> },
-    { key: "P", label: "Jump to Projects", icon: <Briefcase className="h-3.5 w-3.5" /> },
-    { key: "R", label: "View Resume / CV", icon: <FileText className="h-3.5 w-3.5" /> },
-    { key: "G", label: "Open Canva Showcase Gallery", icon: <Layers className="h-3.5 w-3.5" /> },
-    { key: "S", label: "Jump to Skills", icon: <Code className="h-3.5 w-3.5" /> },
-    { key: "C", label: "Jump to Contact", icon: <Mail className="h-3.5 w-3.5" /> },
-    { key: "B", label: "Back to Top", icon: <ArrowUp className="h-3.5 w-3.5" /> },
-    { key: "?", label: "Toggle Shortcuts Guide", icon: <Command className="h-3.5 w-3.5" /> },
-  ];
+  }, [isOpen, filtered, selectedIdx, theme, toggleTheme, location.pathname, navigate]);
 
   return (
     <>
-      {/* Ephemeral Feedback Toast */}
       <AnimatePresence>
         {toastMessage && (
           <motion.div
-            data-ui="toast"
-            initial={{ opacity: 0, y: 20, x: "-50%" }}
+            initial={{ opacity: 0, y: 12, x: "-50%" }}
             animate={{ opacity: 1, y: 0, x: "-50%" }}
-            exit={{ opacity: 0, y: 15, x: "-50%" }}
-            transition={{ type: "spring", stiffness: 450, damping: 28 }}
-            className="fixed bottom-6 left-1/2 z-50 pointer-events-none"
+            exit={{ opacity: 0, y: 8, x: "-50%" }}
+            transition={{ type: "spring", stiffness: 450, damping: 30 }}
+            className="pointer-events-none fixed bottom-10 left-1/2 z-50"
           >
-            <div className="border border-[var(--ink)] bg-[var(--ink)] text-[var(--page)] px-4 py-2 text-xs font-medium flex items-center gap-2 rounded-xl shadow-2xl">
-              <span className="h-1.5 w-1.5 rounded-full bg-[var(--ink)] dark:bg-[var(--ink)]" />
+            <div className="flex items-center gap-2 rounded-[4px] border border-[var(--line)] bg-[var(--ink)] px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--page)] shadow-2xl">
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
               <span>{toastMessage}</span>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Keyboard shortcut modal triggered via ? or Cmd/Ctrl+K (no floating corner pill) */}
-
-      {/* Modal Guide */}
       <AnimatePresence>
         {isOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-[12vh]">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="absolute inset-0 bg-black/80 backdrop-blur-sm"
-              onClick={() => {
-                playClick();
-                setIsOpen(false);
-              }}
+              onClick={() => setIsOpen(false)}
+              className="fixed inset-0 bg-black/45 backdrop-blur-sm"
             />
-            <motion.div
-              data-ui="modal"
-              initial={{ opacity: 0, scale: 0.94, y: 15 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.94, y: 15 }}
-              transition={{ type: "spring", stiffness: 350, damping: 26 }}
-              className="relative z-10 w-full max-w-md rounded-xl border border-[var(--ink)] bg-[var(--surface)] p-6 sm:p-7 text-[var(--ink)] shadow-[8px_8px_0px_rgba(0,0,0,0.65)]"
-            >
-              {/* Corner crosshairs */}
-              <span className="brutal-corner-cross left-3 top-2.5">+</span>
-              <span className="brutal-corner-cross right-3 top-2.5">+</span>
 
-              <div className="flex items-center justify-between pb-4 border-b border-[var(--line)]">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--surface-strong)] text-[var(--ink)] font-mono font-bold text-xs">
-                    ⌘
-                  </div>
-                  <div>
-                    <h3 className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-[var(--ink)]">
-                      [KEYBOARD NAVIGATION]
-                    </h3>
-                    <p className="font-mono text-[9px] text-[var(--muted)] uppercase tracking-wider">
-                      Direct shortcuts &amp; audio feedback
-                    </p>
-                  </div>
-                </div>
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Command palette"
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              className="relative z-10 w-full max-w-lg overflow-hidden rounded-[4px] border border-[var(--line)] bg-[var(--page)] text-[var(--ink)] shadow-2xl"
+            >
+              {/* Search Input */}
+              <div className="flex items-center gap-3 border-b border-[var(--line)] px-4 py-3.5">
+                <Search className="h-4 w-4 shrink-0 text-[var(--muted)]" />
+                <input
+                  ref={inputRef}
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search pages, projects, or actions..."
+                  className="w-full bg-transparent text-sm text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-none"
+                />
                 <button
                   type="button"
-                  onClick={() => {
-                    playClick();
-                    setIsOpen(false);
-                  }}
-                  className="btn-neo-control flex h-8 w-8 items-center justify-center rounded-xl text-sm active:scale-95"
-                  aria-label="Close shortcuts modal"
+                  onClick={() => setIsOpen(false)}
+                  aria-label="Close command palette"
+                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[2.5px] border border-[var(--line)] text-[var(--muted)] hover:border-[var(--ink)] hover:text-[var(--ink)]"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
               </div>
 
-              <div className="mt-4 grid gap-1.5 font-mono">
-                {shortcuts.map((item) => (
-                  <div
-                    key={item.key}
-                    className="flex items-center justify-between rounded-xl border border-transparent hover:border-[var(--line)] hover:bg-[var(--surface-strong)]/80 px-3 py-2 text-xs transition-colors"
-                  >
-                    <span className="flex items-center gap-2.5 text-[var(--muted)] hover:text-[var(--ink)]">
-                      <span className="text-[var(--ink)] dark:text-[var(--ink)]">{item.icon}</span>
-                      <span className="text-[11px] uppercase tracking-wider">{item.label}</span>
-                    </span>
-                    <kbd className="min-w-[24px] text-center rounded-md border border-[var(--line)] bg-[var(--page)] px-2 py-0.5 text-[10px] font-bold text-[var(--ink)] shadow-xs">
-                      {item.key}
-                    </kbd>
-                  </div>
-                ))}
+              {/* Results */}
+              <div className="max-h-[54vh] overflow-y-auto p-2">
+                {filtered.length === 0 ? (
+                  <p className="py-8 text-center font-mono text-xs text-[var(--muted)]">
+                    No matching commands.
+                  </p>
+                ) : (
+                  <ul className="space-y-0.5">
+                    {filtered.map((item, idx) => {
+                      const active = idx === selectedIdx;
+                      return (
+                        <li key={item.id}>
+                          <button
+                            type="button"
+                            onMouseEnter={() => setSelectedIdx(idx)}
+                            onClick={() => {
+                              playClick();
+                              item.run();
+                            }}
+                            className={`flex w-full items-center justify-between rounded-[2.5px] px-3 py-2.5 text-left text-xs transition-colors ${
+                              active
+                                ? "bg-[var(--ink)] text-[var(--page)]"
+                                : "text-[var(--ink)] hover:bg-[var(--surface)]"
+                            }`}
+                          >
+                            <span className="flex items-center gap-2.5">
+                              <span className={active ? "opacity-90" : "text-[var(--muted)]"}>
+                                {item.icon}
+                              </span>
+                              <span className="font-medium">{item.label}</span>
+                            </span>
+                            <span className="flex items-center gap-2">
+                              <span className={`font-mono text-[10px] uppercase tracking-wider ${active ? "opacity-75" : "text-[var(--muted)]"}`}>
+                                {item.group}
+                              </span>
+                              {item.shortcut && (
+                                <kbd
+                                  className={`rounded-[2.5px] border px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+                                    active
+                                      ? "border-current/30 bg-white/15 text-[var(--page)]"
+                                      : "border-[var(--line)] bg-[var(--surface)] text-[var(--muted)]"
+                                  }`}
+                                >
+                                  {item.shortcut}
+                                </kbd>
+                              )}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
               </div>
 
-              <div className="mt-5 pt-3 border-t border-[var(--line)] flex items-center justify-between font-mono text-[9px] uppercase tracking-wider text-[var(--muted)]">
-                <span>Press [ Esc ] to close</span>
-                <span className="flex items-center gap-1.5 text-[var(--ink)] dark:text-[var(--ink)]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--ink)] animate-pulse" />
-                  Audio feedback active
+              {/* Footer Hint */}
+              <div className="flex items-center justify-between border-t border-[var(--line)] bg-[var(--surface)] px-4 py-2 font-mono text-[10px] text-[var(--muted)]">
+                <span className="flex items-center gap-1.5">
+                  <Command className="h-3 w-3" />
+                  <span>↑↓ Navigate · Enter Open</span>
                 </span>
+                <span>ESC to close</span>
               </div>
             </motion.div>
           </div>

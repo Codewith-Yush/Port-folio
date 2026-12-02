@@ -16,19 +16,23 @@ import {
   useMotionValue,
   useScroll,
   useSpring,
-  useTransform,
   type MotionValue,
 } from "framer-motion";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useGSAP } from "@gsap/react";
 import { ArrowUpRight, ArrowRight, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { cn } from "../utils/cn";
 import { projects, type Project } from "../data/portfolio";
 import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
 import { stopSmoothScroll, startSmoothScroll } from "../hooks/useSmoothScroll";
-import { Container } from "../components/Container";
+import { LiveAnalyticsPreview } from "../components/LiveAnalyticsPreview";
 import { playTab, playClick } from "../utils/soundEffects";
 
+gsap.registerPlugin(ScrollTrigger, useGSAP);
+
 /* ========================================================================== */
-/*  Tokens                                                                    */
+/*  Tokens & Helpers                                                          */
 /* ========================================================================== */
 
 type FilterCategory = "all" | "web" | "data" | "design";
@@ -36,13 +40,11 @@ type Category = Exclude<FilterCategory, "all">;
 
 const EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
-const ACCENT_TEXT = "text-[var(--ink)]";
-
 const FILTERS: { key: FilterCategory; label: string }[] = [
-  { key: "all", label: "All work" },
+  { key: "all", label: "All" },
   { key: "web", label: "Web" },
   { key: "data", label: "Data & ML" },
-  { key: "design", label: "Brand & design" },
+  { key: "design", label: "Brand & Design" },
 ];
 
 const CATEGORY_LABEL: Record<Category, string> = {
@@ -57,7 +59,6 @@ const GithubIcon = ({ className = "h-4 w-4" }: { className?: string }) => (
   </svg>
 );
 
-/* ------------------------------ Categorisation ---------------------------- */
 const isDesignProject = (p: Project) =>
   p.category === "design" ||
   Boolean(p.galleryLink) ||
@@ -93,10 +94,14 @@ function jumpMotionValue(mv: MotionValue<number>, value: number) {
   else mv.set(value);
 }
 
-function useIsDesktop() {
-  const [desktop, setDesktop] = useState(false);
+function useFinePointerDesktop() {
+  const [desktop, setDesktop] = useState(() =>
+    typeof window !== "undefined"
+      ? window.matchMedia("(hover: hover) and (pointer: fine)").matches
+      : false,
+  );
   useEffect(() => {
-    const mq = window.matchMedia("(min-width: 1024px) and (pointer: fine)");
+    const mq = window.matchMedia("(hover: hover) and (pointer: fine)");
     const on = () => setDesktop(mq.matches);
     on();
     mq.addEventListener("change", on);
@@ -145,7 +150,7 @@ function CountUp({
   useEffect(() => {
     if (disabled || !inView || !parsed) return;
     const controls = animate(0, parsed.target, {
-      duration: 1.2,
+      duration: 1.1,
       ease: EASE,
       onUpdate: (v) => {
         if (ref.current) ref.current.textContent = `${parsed.prefix}${fmt(parsed, v)}${parsed.suffix}`;
@@ -184,8 +189,8 @@ function ProjectPicture({
       <img
         src={src}
         alt={alt}
-        width={1200}
-        height={750}
+        width={1500}
+        height={1000}
         loading={eager ? "eager" : "lazy"}
         fetchPriority={eager ? "high" : "auto"}
         decoding="async"
@@ -197,269 +202,283 @@ function ProjectPicture({
 }
 
 /* ========================================================================== */
-/*  Heading: one orchestrated line-by-line reveal                             */
+/*  Proof Strip Marquee (exact jeppesen.dev pill ticker inside slide)         */
 /* ========================================================================== */
 
-function RevealLine({
-  children,
-  delay = 0,
+function ProofStrip({
+  project,
+  paused,
   reduced,
 }: {
-  children: React.ReactNode;
-  delay?: number;
+  project: Project;
+  paused: boolean;
   reduced: boolean;
 }) {
-  return (
-    <span className="block overflow-hidden pb-[0.12em]">
-      <motion.span
-        className="block"
-        initial={reduced ? false : { y: "110%" }}
-        whileInView={{ y: "0%" }}
-        viewport={{ once: true, amount: "some" }}
-        transition={{ duration: 0.9, ease: EASE, delay }}
-      >
-        {children}
-      </motion.span>
-    </span>
-  );
-}
+  const items = useMemo(() => {
+    const base: Array<{ value: string; label: string }> = [
+      ...project.metrics.map((m) => ({ value: m.value, label: m.label })),
+      { value: project.year, label: project.role },
+      { value: project.stack.slice(0, 2).join(" · "), label: CATEGORY_LABEL[getCategory(project)] },
+    ];
+    return base;
+  }, [project]);
 
-/* ========================================================================== */
-/*  Filter: segmented control with a sliding pill                             */
-/* ========================================================================== */
-
-function FilterBar({
-  filter,
-  counts,
-  reduced,
-  onChange,
-}: {
-  filter: FilterCategory;
-  counts: Record<FilterCategory, number>;
-  reduced: boolean;
-  onChange: (k: FilterCategory) => void;
-}) {
   return (
     <div
-      role="group"
-      aria-label="Filter projects"
-      className="inline-flex max-w-full gap-1 overflow-x-auto rounded-[4px] border border-[var(--line)] bg-[var(--surface)] p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      data-paused={paused ? "true" : "false"}
+      className="proof-strip-root mt-auto min-w-0 overflow-hidden pt-8"
     >
-      {FILTERS.map(({ key, label }) => {
-        const on = filter === key;
-        return (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={on}
-            onClick={() => onChange(key)}
-            className={cn(
-              "relative shrink-0 rounded-[2.5px] px-4 py-2 text-sm font-medium outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-[#5b5b5b]",
-              on ? "text-[var(--page)]" : "text-[var(--muted)] hover:text-[var(--ink)]",
-            )}
-          >
-            {on && (
-              <motion.span
-                layoutId="projects-filter-pill"
-                aria-hidden="true"
-                className="absolute inset-0 rounded-[2.5px] bg-[var(--ink)]"
-                transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 460, damping: 36 }}
-              />
-            )}
-            <span className="relative flex items-center gap-1.5">
-              {label}
-              <span className={cn("text-xs tabular-nums", on ? "opacity-60" : "opacity-50")}>
-                {counts[key]}
+      <ul
+        className={cn(
+          "flex",
+          reduced ? "flex-wrap gap-2" : "proof-strip-track",
+        )}
+      >
+        {(reduced ? items : [...items, ...items]).map((item, idx) => {
+          const isClone = !reduced && idx >= items.length;
+          return (
+            <li
+              key={`${item.label}-${idx}`}
+              aria-hidden={isClone ? "true" : undefined}
+              className={cn(
+                "flex shrink-0 items-center gap-3.5 rounded-[4px] bg-[var(--page)] p-1.5 pr-5",
+                !reduced && "mr-[var(--gutter)]",
+              )}
+            >
+              <span className="flex items-center whitespace-nowrap rounded-[4px] bg-[var(--muted)] px-2.5 py-1.5 font-display text-[clamp(0.8125rem,0.78rem+0.12vw,1rem)] font-[580] leading-[1.15] text-[var(--page)] tabular-nums">
+                {item.value}
               </span>
-            </span>
-          </button>
-        );
-      })}
+              <span className="whitespace-nowrap font-sans text-[clamp(0.9375rem,0.91rem+0.14vw,1.125rem)] font-semibold leading-[1.25] text-[var(--ink)]">
+                {item.label}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
 
 /* ========================================================================== */
-/*  Featured panel (stacks on scroll)                                         */
+/*  Featured Slide Card (12-col jeppesen.dev layout + layered reveal)         */
 /* ========================================================================== */
 
-function FeaturedPanel({
+function FeaturedSlideCard({
   project,
   index,
-  total,
-  progress,
-  stack,
+  isCurrent,
+  isHiddenSlide,
+  slideDirection,
+  hasRevealedSection,
   reduced,
   onOpen,
+  isDragClick,
 }: {
   project: Project;
   index: number;
-  total: number;
-  progress: MotionValue<number>;
-  stack: boolean;
+  isCurrent: boolean;
+  isHiddenSlide: boolean;
+  slideDirection: number;
+  hasRevealedSection: boolean;
   reduced: boolean;
   onOpen: (i: number) => void;
+  isDragClick: () => boolean;
 }) {
-  const category = getCategory(project);
-  const isLast = index === total - 1;
-  const start = index / total;
-
-  // Scroll-linked: previous panels recede as the next one slides over them.
-  const scale = useTransform(progress, [start, 1], [1, isLast ? 1 : 1 - (total - 1 - index) * 0.025 - 0.03]);
-  const veil = useTransform(progress, [start, 1], [0, isLast ? 0 : 0.55]);
-  const imgY = useTransform(progress, [start, 1], [0, -16]);
-
   const liveHref = project.galleryLink ?? project.link;
+  const mediaRef = useRef<HTMLDivElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const foregroundRef = useRef<HTMLDivElement>(null);
+
+  // Animate foreground card + dark backdrop overlay when slide becomes active
+  useEffect(() => {
+    const overlay = overlayRef.current;
+    const fg = foregroundRef.current;
+    if (!overlay || !fg) return;
+
+    if (reduced) {
+      gsap.set(overlay, { opacity: 0.52 });
+      gsap.set(fg, { x: 0, y: 0, opacity: 1 });
+      return;
+    }
+
+    if (!hasRevealedSection) {
+      gsap.set(overlay, { opacity: 0 });
+      gsap.set(fg, { yPercent: 110, xPercent: 0, opacity: 0 });
+      return;
+    }
+
+    if (isCurrent) {
+      gsap.killTweensOf([overlay, fg]);
+      gsap.fromTo(
+        overlay,
+        { opacity: 0.15 },
+        { opacity: 0.55, duration: 0.5, ease: "power2.out" },
+      );
+
+      if (slideDirection === 0) {
+        gsap.fromTo(
+          fg,
+          { yPercent: 110, xPercent: 0, opacity: 1 },
+          { yPercent: 0, xPercent: 0, opacity: 1, duration: 0.72, delay: 0.18, ease: "power3.out", force3D: true },
+        );
+      } else {
+        gsap.fromTo(
+          fg,
+          { xPercent: slideDirection * 42, yPercent: 0, opacity: 0.3 },
+          { xPercent: 0, yPercent: 0, opacity: 1, duration: 0.65, delay: 0.1, ease: "power3.out", force3D: true },
+        );
+      }
+    }
+  }, [isCurrent, hasRevealedSection, slideDirection, reduced]);
 
   return (
-    <motion.div
-      initial={reduced ? false : { opacity: 0 }}
-      whileInView={{ opacity: 1 }}
-      viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.6, ease: EASE }}
-      style={stack ? { position: "sticky", top: `${6 + index * 0.75}rem` } : undefined}
-      className="will-change-transform"
+    <div
+      aria-hidden={isHiddenSlide ? "true" : "false"}
+      className="box-border w-full min-w-0 shrink-0 rounded-[4px] bg-[color-mix(in_oklab,var(--ink)_5%,transparent)] p-4 md:p-10"
     >
-      <motion.article
-        style={stack ? { scale, transformOrigin: "50% 0%" } : undefined}
-        className="relative overflow-hidden rounded-[4px] border border-[var(--line)] bg-[var(--surface)] p-4 shadow-[0_30px_80px_-40px_rgba(0,0,0,0.45)] md:p-10"
-      >
-        <div className="grid grid-cols-1 gap-[var(--gutter)] lg:grid-cols-12">
-          {/* Media (3:2 aspect ratio, 4px radius matching jeppesen.dev) */}
-          <button
-            type="button"
-            onClick={() => onOpen(index)}
-            data-cursor="View"
-            aria-label={`Open case study: ${project.title}`}
-            className="group relative flex aspect-[3/2] items-center justify-center overflow-hidden rounded-[4px] bg-[#1e1e1e] p-5 text-left outline-none focus-visible:ring-2 focus-visible:ring-[#5b5b5b] sm:p-8 lg:col-span-7"
-          >
-            <div className="relative flex h-full w-full flex-col overflow-hidden rounded-[4px] border border-white/10 bg-[#141414] shadow-[0_24px_50px_-16px_rgba(0,0,0,0.65)] transition-transform duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]">
-              <div className="flex h-6 shrink-0 items-center justify-between border-b border-white/10 bg-[#1a1a1a] px-3">
-                <div className="flex items-center gap-1.5" aria-hidden="true">
-                  <span className="h-2 w-2 rounded-full bg-white/25" />
-                  <span className="h-2 w-2 rounded-full bg-white/15" />
-                  <span className="h-2 w-2 rounded-full bg-white/10" />
-                </div>
-                <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-white/45">
-                  {CATEGORY_LABEL[category]} · {project.year}
-                </span>
-              </div>
-              <motion.div
-                style={stack ? { y: imgY } : undefined}
-                className="min-h-0 flex-1 will-change-transform"
-              >
+      <div className="mx-auto grid max-w-none grid-cols-12 gap-[var(--gutter)]">
+        {/* Left: Layered 3:2 media frame */}
+        <div
+          ref={mediaRef}
+          role="button"
+          tabIndex={isHiddenSlide ? -1 : 0}
+          onClick={() => {
+            if (isDragClick()) return;
+            onOpen(index);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              onOpen(index);
+            }
+          }}
+          aria-label={`Open case study: ${project.title}`}
+          className="group relative col-span-12 aspect-[3/2] cursor-pointer overflow-hidden rounded-[4px] bg-[#161618] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] md:col-span-7"
+        >
+          {/* Base atmospheric backdrop */}
+          <div className="h-full w-full scale-[1.04] transition-transform duration-700 ease-out group-hover:scale-[1.07]">
+            <ProjectPicture
+              src={project.image}
+              alt=""
+              eager={index < 2}
+              className="h-full w-full object-cover object-center blur-[2px] brightness-[0.82]"
+            />
+          </div>
+
+          {/* Darkening scrim */}
+          <div
+            ref={overlayRef}
+            className="pointer-events-none absolute inset-0 bg-black opacity-50"
+          />
+
+          {/* Foreground floating showcase card (75% width & height) */}
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <div
+              ref={foregroundRef}
+              className="flex h-3/4 w-3/4 items-center justify-center overflow-hidden rounded-[4px] border border-white/15 bg-[#121214] shadow-[0_24px_60px_-14px_rgba(0,0,0,0.6)] will-change-transform"
+            >
+              {project.slug === "pulse-analytics" ? (
+                <LiveAnalyticsPreview />
+              ) : (
                 <ProjectPicture
                   src={project.image}
                   alt={project.title}
                   eager={index < 2}
-                  className="h-full w-full object-contain object-center"
+                  className="h-full w-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                 />
-              </motion.div>
-            </div>
-          </button>
-
-          {/* Details */}
-          <div className="flex flex-col justify-between gap-6 pt-1 lg:col-span-5 lg:py-2">
-            <div>
-              <p className="flex items-center gap-2 text-sm text-[var(--muted)]">
-                <span className={cn("h-1.5 w-1.5 rounded-full bg-current", ACCENT_TEXT)} />
-                {CATEGORY_LABEL[category]}
-                <span aria-hidden="true" className="opacity-40">/</span>
-                {project.year}
-              </p>
-
-              <h3 className="mt-4 text-3xl font-semibold leading-[1.05] tracking-tight text-[var(--ink)] sm:text-4xl xl:text-5xl">
-                {project.title}
-              </h3>
-
-              <p className="mt-5 max-w-[46ch] text-base leading-relaxed text-[var(--muted)]">
-                {project.description}
-              </p>
-
-              {project.metrics.length > 0 && (
-                <dl className="mt-8 grid grid-cols-2 gap-6 border-t border-[var(--line)] pt-6">
-                  {project.metrics.slice(0, 2).map((m) => (
-                    <div key={m.label}>
-                      <dt className="order-2 mt-1 text-sm text-[var(--muted)]">{m.label}</dt>
-                      <dd className="text-3xl font-semibold tabular-nums tracking-tight text-[var(--ink)] sm:text-4xl">
-                        <CountUp value={m.value} disabled={reduced} />
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
               )}
-            </div>
-
-            <div className="space-y-6">
-              <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-[var(--muted)]">
-                {project.stack.slice(0, 6).map((t) => (
-                  <li key={t}>{t}</li>
-                ))}
-              </ul>
-
-              <div className="flex flex-wrap items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => onOpen(index)}
-                  className="group/cta inline-flex h-[46px] items-center gap-2 rounded-[4px] bg-[var(--ink)] px-5 text-sm font-medium text-[var(--page)] outline-none transition-transform duration-300 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-[#5b5b5b] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]"
-                >
-                  Read the case study
-                  <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover/cta:translate-x-0.5" />
-                </button>
-
-                {project.galleryLink ? (
-                  <Link
-                    to={project.galleryLink}
-                    onClick={() => playClick()}
-                    className="inline-flex h-[35px] items-center gap-1.5 rounded-[2.5px] border border-[var(--line)] px-3.5 text-xs font-semibold text-[var(--ink)] outline-none transition-colors hover:border-[var(--ink)] focus-visible:ring-2 focus-visible:ring-[#5b5b5b]"
-                  >
-                    Open gallery
-                    <ArrowUpRight className="h-3.5 w-3.5" />
-                  </Link>
-                ) : liveHref ? (
-                  <a
-                    href={liveHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => playClick()}
-                    className="inline-flex h-[35px] items-center gap-1.5 rounded-[2.5px] border border-[var(--line)] px-3.5 text-xs font-semibold text-[var(--ink)] outline-none transition-colors hover:border-[var(--ink)] focus-visible:ring-2 focus-visible:ring-[#5b5b5b]"
-                  >
-                    Live site
-                    <ArrowUpRight className="h-3.5 w-3.5" />
-                  </a>
-                ) : null}
-
-                {project.github && (
-                  <a
-                    href={project.github}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => playClick()}
-                    aria-label={`${project.title} source code on GitHub`}
-                    className="grid h-[35px] w-[35px] place-items-center rounded-[2.5px] border border-[var(--line)] text-[var(--muted)] outline-none transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)] focus-visible:ring-2 focus-visible:ring-[#5b5b5b]"
-                  >
-                    <GithubIcon />
-                  </a>
-                )}
-              </div>
             </div>
           </div>
         </div>
 
-        {/* Recede veil for stacked panels */}
-        {stack && (
-          <motion.div
-            aria-hidden="true"
-            style={{ opacity: veil }}
-            className="pointer-events-none absolute inset-0 rounded-[4px] bg-[var(--page)]"
+        {/* Right: Editorial Details + Proof Strip */}
+        <div className="col-span-12 flex min-w-0 flex-col pt-3 md:col-span-5 md:pt-0">
+          {/* Header Row: Title + Live site button */}
+          <div className="mb-5 flex items-start justify-between gap-4 md:mb-8">
+            <h3 className="min-w-0 font-sans text-[clamp(1.25rem,1.02rem+0.82vw,2.15rem)] font-semibold uppercase leading-[1.12] tracking-[-0.01em] text-[var(--ink)]">
+              {project.title}
+            </h3>
+
+            <div className="flex shrink-0 items-center gap-1.5">
+              {project.galleryLink ? (
+                <Link
+                  to={project.galleryLink}
+                  tabIndex={isHiddenSlide ? -1 : undefined}
+                  data-live-link="true"
+                  onClick={() => playClick()}
+                  className="inline-flex shrink-0 items-center rounded-[2.5px] bg-[var(--page)] px-3 py-[7px] font-sans text-[clamp(0.9375rem,0.91rem+0.14vw,1.125rem)] font-semibold leading-[1.25] text-[var(--ink)] shadow-[inset_0_0_0_1px_rgba(37,37,37,0.2)] transition-colors duration-200 hover:bg-[var(--surface)] dark:shadow-[inset_0_0_0_1px_rgba(242,237,228,0.22)]"
+                >
+                  Open gallery
+                </Link>
+              ) : liveHref ? (
+                <a
+                  href={liveHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  tabIndex={isHiddenSlide ? -1 : undefined}
+                  data-live-link="true"
+                  onClick={() => playClick()}
+                  className="inline-flex shrink-0 items-center rounded-[2.5px] bg-[var(--page)] px-3 py-[7px] font-sans text-[clamp(0.9375rem,0.91rem+0.14vw,1.125rem)] font-semibold leading-[1.25] text-[var(--ink)] shadow-[inset_0_0_0_1px_rgba(37,37,37,0.2)] transition-colors duration-200 hover:bg-[var(--surface)] dark:shadow-[inset_0_0_0_1px_rgba(242,237,228,0.22)]"
+                >
+                  Live site
+                </a>
+              ) : null}
+            </div>
+          </div>
+
+          {/* Two Editorial Paragraphs */}
+          <div className="flex max-w-[680px] flex-col gap-4 font-sans text-[clamp(1rem,0.96rem+0.18vw,1.25rem)] font-medium leading-[1.35] text-[var(--muted)]">
+            <p>{project.description}</p>
+            <p>{project.impact}</p>
+          </div>
+
+          {/* Secondary actions: Read case study & GitHub */}
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              tabIndex={isHiddenSlide ? -1 : undefined}
+              data-live-link="true"
+              onClick={() => onOpen(index)}
+              className="group/cs inline-flex items-center gap-1.5 font-sans text-sm font-semibold text-[var(--ink)] underline decoration-[var(--line)] underline-offset-4 transition-colors hover:decoration-[var(--ink)]"
+            >
+              <span>Read case study</span>
+              <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover/cs:translate-x-0.5" />
+            </button>
+
+            {project.github && (
+              <a
+                href={project.github}
+                target="_blank"
+                rel="noopener noreferrer"
+                tabIndex={isHiddenSlide ? -1 : undefined}
+                data-live-link="true"
+                onClick={() => playClick()}
+                aria-label={`${project.title} on GitHub`}
+                className="inline-flex items-center gap-1.5 font-sans text-sm font-medium text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+              >
+                <GithubIcon className="h-3.5 w-3.5" />
+                <span>Source</span>
+              </a>
+            )}
+          </div>
+
+          {/* Bottom Proof Strip Marquee */}
+          <ProofStrip
+            project={project}
+            paused={isHiddenSlide || !isCurrent}
+            reduced={reduced}
           />
-        )}
-      </motion.article>
-    </motion.div>
+        </div>
+      </div>
+    </div>
   );
 }
 
-function FeaturedStack({
+/* ========================================================================== */
+/*  Infinite Drag Slider + Circular `<- Drag ->` Cursor Follower              */
+/* ========================================================================== */
+
+function FeaturedWorkSlider({
   list,
   desktop,
   reduced,
@@ -470,32 +489,350 @@ function FeaturedStack({
   reduced: boolean;
   onOpen: (i: number) => void;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
-  const stack = desktop && !reduced && list.length > 1;
+  const sectionBodyRef = useRef<HTMLDivElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const cursorRef = useRef<HTMLDivElement>(null);
+
+  const [active, setActive] = useState(0);
+  const [slideDir, setSlideDir] = useState(0);
+  const [hasRevealed, setHasRevealed] = useState(reduced);
+  const activeRef = useRef(0);
+  activeRef.current = active;
+
+  const dragState = useRef({
+    x: 0,
+    startClientX: 0,
+    startTrackX: 0,
+    dragging: false,
+    moved: false,
+    step: 0,
+    cycle: 0,
+  });
+
+  const isMulti = list.length > 1;
+  const renderedSlides = useMemo(
+    () => (isMulti ? [...list, ...list, ...list] : list),
+    [list, isMulti],
+  );
+
+  const applyTrackTransform = useCallback(
+    (rawX: number) => {
+      const track = trackRef.current;
+      const { cycle } = dragState.current;
+      if (!track || !isMulti || cycle <= 0) return;
+      const wrapped = gsap.utils.wrap(-cycle / 2, cycle / 2, rawX) - cycle;
+      track.style.transform = `translate3d(${wrapped}px, 0, 0)`;
+    },
+    [isMulti],
+  );
+
+  // Measure viewport & gutter on mount/resize
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    const track = trackRef.current;
+    if (!viewport || !track) return;
+
+    const measure = () => {
+      const w = viewport.clientWidth;
+      const gap = parseFloat(window.getComputedStyle(track).columnGap || "20") || 20;
+      const step = w + gap;
+      const cycle = step * list.length;
+      dragState.current.step = step;
+      dragState.current.cycle = cycle;
+      if (isMulti) {
+        dragState.current.x = -activeRef.current * step;
+        applyTrackTransform(dragState.current.x);
+      } else {
+        track.style.transform = "translate3d(0, 0, 0)";
+      }
+    };
+
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(viewport);
+    return () => ro.disconnect();
+  }, [list.length, isMulti, applyTrackTransform]);
+
+  // Initial scroll reveal trigger for slide 0 (or immediate if already in viewport after filter switch)
+  useEffect(() => {
+    if (reduced) {
+      setHasRevealed(true);
+      return;
+    }
+    const el = sectionBodyRef.current;
+    if (!el) return;
+    if (el.getBoundingClientRect().top <= window.innerHeight * 0.85) {
+      setHasRevealed(true);
+      return;
+    }
+    const st = ScrollTrigger.create({
+      trigger: el,
+      start: "top 72%",
+      once: true,
+      onEnter: () => setHasRevealed(true),
+    });
+    return () => st.kill();
+  }, [reduced]);
+
+  const snapToIndex = useCallback(
+    (nextLogicalIdx: number, dir: number) => {
+      const count = list.length;
+      if (!isMulti || count <= 1) return;
+      const { step } = dragState.current;
+      if (step <= 0) return;
+
+      const wrappedIdx = ((nextLogicalIdx % count) + count) % count;
+      setSlideDir(dir);
+      setActive(wrappedIdx);
+
+      const targetX = -nextLogicalIdx * step;
+      gsap.killTweensOf(dragState.current);
+      if (reduced) {
+        dragState.current.x = -wrappedIdx * step;
+        applyTrackTransform(dragState.current.x);
+        return;
+      }
+
+      gsap.to(dragState.current, {
+        x: targetX,
+        duration: 0.7,
+        ease: "power3.out",
+        onUpdate: () => applyTrackTransform(dragState.current.x),
+        onComplete: () => {
+          dragState.current.x = -wrappedIdx * step;
+          applyTrackTransform(dragState.current.x);
+        },
+      });
+    },
+    [list.length, isMulti, reduced, applyTrackTransform],
+  );
+
+  // Circular <- Drag -> cursor follower (exact jeppesen.dev quickTo physics)
+  useEffect(() => {
+    const cursor = cursorRef.current;
+    const viewport = viewportRef.current;
+    if (!cursor || !viewport || !desktop || !isMulti) return;
+
+    gsap.set(cursor, {
+      xPercent: -100,
+      yPercent: -50,
+      scale: 0.6,
+      autoAlpha: 0,
+      transformOrigin: "right center",
+    });
+
+    const qx = gsap.quickTo(cursor, "x", { duration: 0.35, ease: "power3.out" });
+    const qy = gsap.quickTo(cursor, "y", { duration: 0.35, ease: "power3.out" });
+    let visible = false;
+
+    const show = () => {
+      if (visible) return;
+      visible = true;
+      gsap.to(cursor, { autoAlpha: 1, scale: 1, duration: 0.3, ease: "power3.out" });
+    };
+
+    const hide = () => {
+      if (!visible) return;
+      visible = false;
+      gsap.to(cursor, { autoAlpha: 0, scale: 0.6, duration: 0.2, ease: "power2.out" });
+    };
+
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType === "touch") {
+        hide();
+        return;
+      }
+      const rect = viewport.getBoundingClientRect();
+      const inside =
+        e.clientX >= rect.left &&
+        e.clientX <= rect.right &&
+        e.clientY >= rect.top &&
+        e.clientY <= rect.bottom;
+      const targetEl = e.target as HTMLElement | null;
+      const overInteractive = Boolean(targetEl?.closest("[data-live-link]"));
+
+      if ((inside || dragState.current.dragging) && !overInteractive) {
+        if (!visible) {
+          gsap.set(cursor, { x: e.clientX - 16, y: e.clientY });
+        } else {
+          qx(e.clientX - 16);
+          qy(e.clientY);
+        }
+        show();
+      } else {
+        hide();
+      }
+    };
+
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
+      if (visible) gsap.to(cursor, { scale: 0.85, duration: 0.2, ease: "power2.out" });
+    };
+
+    const onUp = () => {
+      if (visible) gsap.to(cursor, { scale: 1, duration: 0.25, ease: "power2.out" });
+    };
+
+    window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("pointerdown", onDown, { passive: true });
+    window.addEventListener("pointerup", onUp, { passive: true });
+    window.addEventListener("blur", hide);
+
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("blur", hide);
+    };
+  }, [desktop, isMulti]);
+
+  // Pointer drag handlers on viewport
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isMulti || e.button !== 0) return;
+    if ((e.target as HTMLElement).closest("a, button")) return;
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+
+    gsap.killTweensOf(dragState.current);
+    dragState.current.dragging = true;
+    dragState.current.moved = false;
+    dragState.current.startClientX = e.clientX;
+    dragState.current.startTrackX = dragState.current.x;
+    viewport.setPointerCapture(e.pointerId);
+  };
+
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragState.current.dragging) return;
+    const delta = e.clientX - dragState.current.startClientX;
+    if (Math.abs(delta) > 6) dragState.current.moved = true;
+    dragState.current.x = dragState.current.startTrackX + delta;
+    applyTrackTransform(dragState.current.x);
+  };
+
+  const endDrag = (e: React.PointerEvent<HTMLDivElement>, cancelled = false) => {
+    if (!dragState.current.dragging) return;
+    dragState.current.dragging = false;
+    const viewport = viewportRef.current;
+    if (viewport?.hasPointerCapture(e.pointerId)) {
+      viewport.releasePointerCapture(e.pointerId);
+    }
+
+    const delta = e.clientX - dragState.current.startClientX;
+    const { step } = dragState.current;
+    if (cancelled || Math.abs(delta) < 18 || step <= 0) {
+      snapToIndex(active, 0);
+      return;
+    }
+
+    const jumpCount = Math.max(1, Math.round(Math.abs(delta) / step));
+    const dir = delta < 0 ? 1 : -1;
+    playTab();
+    snapToIndex(active + dir * jumpCount, dir);
+  };
+
+  const middleOffset = isMulti ? list.length : 0;
 
   return (
-    <Container>
-      <div ref={ref} className={cn("flex flex-col gap-6", stack && "lg:gap-[16vh]")}>
-        {list.map((project, i) => (
-          <FeaturedPanel
-            key={project.title}
-            project={project}
-            index={i}
-            total={list.length}
-            progress={scrollYProgress}
-            stack={stack}
-            reduced={reduced}
-            onOpen={onOpen}
-          />
-        ))}
+    <div ref={sectionBodyRef} className="relative">
+      {/* Viewport */}
+      <div
+        ref={viewportRef}
+        data-viewport=""
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={(e) => endDrag(e, false)}
+        onPointerCancel={(e) => endDrag(e, true)}
+        className={cn(
+          "touch-pan-y overflow-hidden",
+          isMulti && "cursor-grab active:cursor-grabbing",
+        )}
+      >
+        <div
+          ref={trackRef}
+          data-track=""
+          className="flex select-none gap-[var(--gutter)] will-change-transform"
+        >
+          {renderedSlides.map((project, rawIdx) => {
+            const logicalIdx = isMulti ? rawIdx % list.length : rawIdx;
+            const isMiddleSet = !isMulti || (rawIdx >= middleOffset && rawIdx < middleOffset + list.length);
+            const isCurrent = isMiddleSet && logicalIdx === active;
+            const isHiddenSlide = !isCurrent;
+
+            return (
+              <FeaturedSlideCard
+                key={`${project.slug}-${rawIdx}`}
+                project={project}
+                index={logicalIdx}
+                isCurrent={isCurrent}
+                isHiddenSlide={isHiddenSlide}
+                slideDirection={slideDir}
+                hasRevealedSection={hasRevealed}
+                reduced={reduced}
+                onOpen={onOpen}
+                isDragClick={() => dragState.current.moved}
+              />
+            );
+          })}
+        </div>
       </div>
-    </Container>
+
+      {/* Controls Bar: Mobile + Desktop subtle arrows & counter */}
+      {isMulti && (
+        <div className="mt-4 flex items-center justify-between text-[var(--muted)]">
+          <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
+            <span className="font-semibold text-[var(--ink)]">{pad(active + 1)}</span>
+            <span className="opacity-45">/</span>
+            <span>{pad(list.length)}</span>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                playTab();
+                snapToIndex(active - 1, -1);
+              }}
+              aria-label="Previous project"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-[2.5px] bg-[var(--page)] text-[var(--ink)] shadow-[inset_0_0_0_1px_rgba(37,37,37,0.2)] transition-colors hover:bg-[var(--surface)] dark:shadow-[inset_0_0_0_1px_rgba(242,237,228,0.22)]"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                playTab();
+                snapToIndex(active + 1, 1);
+              }}
+              aria-label="Next project"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-[2.5px] bg-[var(--page)] text-[var(--ink)] shadow-[inset_0_0_0_1px_rgba(37,37,37,0.2)] transition-colors hover:bg-[var(--surface)] dark:shadow-[inset_0_0_0_1px_rgba(242,237,228,0.22)]"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Circular <- Drag -> cursor follower */}
+      {desktop && isMulti && (
+        <div
+          ref={cursorRef}
+          aria-hidden="true"
+          className="pointer-events-none fixed left-0 top-0 z-50 grid aspect-square select-none place-items-center whitespace-nowrap rounded-full bg-[var(--page)] p-4 font-sans text-[clamp(0.9375rem,0.91rem+0.14vw,1.125rem)] font-semibold leading-[1.25] text-[var(--ink)] shadow-[inset_0_0_0_1px_rgba(37,37,37,0.2)] dark:shadow-[inset_0_0_0_1px_rgba(242,237,228,0.25)]"
+        >
+          <span className="flex items-center gap-1.5">
+            <span aria-hidden="true" className="text-xs">←</span>
+            <span>Drag</span>
+            <span aria-hidden="true" className="text-xs">→</span>
+          </span>
+        </div>
+      )}
+    </div>
   );
 }
 
 /* ========================================================================== */
-/*  Archive: quiet index with a cursor-following preview                      */
+/*  Archive: quiet editorial index with cursor-following preview              */
 /* ========================================================================== */
 
 function Archive({
@@ -540,7 +877,14 @@ function Archive({
         {list.map((p, i) => {
           const dim = hover !== null && hover !== i;
           return (
-            <li key={p.title} className="border-b border-[var(--line)]">
+            <motion.li
+              key={p.title}
+              initial={reduced ? false : { opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.5, ease: EASE, delay: Math.min(i * 0.05, 0.2) }}
+              className="border-b border-[var(--line)]"
+            >
               <button
                 type="button"
                 onClick={() => {
@@ -553,18 +897,20 @@ function Archive({
                   dim ? "opacity-35" : "opacity-100",
                 )}
               >
-                <span className="truncate text-2xl font-medium tracking-tight text-[var(--ink)] transition-transform duration-500 ease-out group-hover:translate-x-2 sm:text-4xl">
+                <span className="truncate font-display text-2xl font-medium tracking-tight text-[var(--ink)] transition-transform duration-500 ease-out group-hover:translate-x-2 sm:text-3xl">
                   {p.title}
                 </span>
-                <span className="hidden text-sm text-[var(--muted)] sm:block">
+                <span className="hidden font-sans text-sm font-medium text-[var(--muted)] sm:block">
                   {CATEGORY_LABEL[getCategory(p)]}
                 </span>
-                <span className="hidden text-sm tabular-nums text-[var(--muted)] sm:block">{p.year}</span>
-                <span className="grid h-10 w-10 place-items-center rounded-full border border-[var(--line)] text-[var(--ink)] transition-colors duration-300 group-hover:border-[var(--ink)] group-hover:bg-[var(--ink)] group-hover:text-[var(--page)]">
+                <span className="hidden font-mono text-xs tabular-nums text-[var(--muted)] sm:block">
+                  {p.year}
+                </span>
+                <span className="grid h-9 w-9 place-items-center rounded-[2.5px] bg-[var(--page)] text-[var(--ink)] shadow-[inset_0_0_0_1px_rgba(37,37,37,0.2)] transition-colors duration-200 group-hover:bg-[var(--ink)] group-hover:text-[var(--page)] dark:shadow-[inset_0_0_0_1px_rgba(242,237,228,0.22)]">
                   <ArrowUpRight className="h-4 w-4" />
                 </span>
               </button>
-            </li>
+            </motion.li>
           );
         })}
       </ul>
@@ -583,7 +929,7 @@ function Archive({
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.92 }}
                 transition={{ duration: 0.25, ease: EASE }}
-                className="-ml-[160px] -mt-[110px] h-[220px] w-[320px] overflow-hidden rounded-2xl border border-[var(--line)] bg-neutral-950 shadow-2xl"
+                className="-ml-[160px] -mt-[110px] h-[220px] w-[320px] overflow-hidden rounded-[4px] border border-[var(--line)] bg-[#141416] shadow-2xl"
               >
                 <ProjectPicture
                   src={list[hover].image}
@@ -601,7 +947,7 @@ function Archive({
 }
 
 /* ========================================================================== */
-/*  Case study: side sheet                                                    */
+/*  Case Study: Slide-over Sheet                                              */
 /* ========================================================================== */
 
 function CaseStudy({
@@ -697,7 +1043,6 @@ function CaseStudy({
       data-lenis-prevent
       className="fixed inset-0 z-[100]"
     >
-      {/* Backdrop */}
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -707,23 +1052,22 @@ function CaseStudy({
         className="absolute inset-0 bg-black/50 backdrop-blur-sm"
       />
 
-      {/* Sheet */}
       <motion.aside
         initial={reduced ? { opacity: 0 } : { x: "100%" }}
         animate={reduced ? { opacity: 1 } : { x: 0 }}
         exit={reduced ? { opacity: 0 } : { x: "100%" }}
         transition={{ duration: 0.65, ease: EASE }}
-        className="absolute inset-y-0 right-0 flex w-full flex-col bg-[var(--page)] text-[var(--ink)] shadow-2xl sm:w-[min(1080px,94vw)] sm:rounded-l-[2rem]"
+        className="absolute inset-y-0 right-0 flex w-full flex-col bg-[var(--page)] text-[var(--ink)] shadow-2xl sm:w-[min(1080px,94vw)] sm:rounded-l-[4px]"
       >
         <motion.div
           aria-hidden="true"
           style={{ scaleX: progress }}
-          className="absolute inset-x-0 top-0 z-30 h-0.5 origin-left bg-[#5b5b5b]"
+          className="absolute inset-x-0 top-0 z-30 h-0.5 origin-left bg-[var(--ink)]"
         />
 
         <header className="z-20 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-[var(--line)] px-5 sm:h-[4.5rem] sm:px-8">
           <p className="truncate text-sm text-[var(--muted)]">
-            <span className="font-medium text-[var(--ink)]">
+            <span className="font-semibold text-[var(--ink)]">
               {index + 1} of {total}
             </span>
             <span aria-hidden="true" className="mx-2 opacity-40">/</span>
@@ -735,7 +1079,7 @@ function CaseStudy({
               type="button"
               onClick={() => onGo(index - 1)}
               aria-label="Previous project"
-              className="grid h-10 w-10 place-items-center rounded-full border border-[var(--line)] outline-none transition-colors hover:border-[var(--ink)] focus-visible:ring-2 focus-visible:ring-[#5b5b5b]"
+              className="grid h-9 w-9 place-items-center rounded-[2.5px] border border-[var(--line)] outline-none transition-colors hover:border-[var(--ink)]"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -743,7 +1087,7 @@ function CaseStudy({
               type="button"
               onClick={() => onGo(index + 1)}
               aria-label="Next project"
-              className="grid h-10 w-10 place-items-center rounded-full border border-[var(--line)] outline-none transition-colors hover:border-[var(--ink)] focus-visible:ring-2 focus-visible:ring-[#5b5b5b]"
+              className="grid h-9 w-9 place-items-center rounded-[2.5px] border border-[var(--line)] outline-none transition-colors hover:border-[var(--ink)]"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -752,7 +1096,7 @@ function CaseStudy({
               type="button"
               onClick={onClose}
               aria-label="Close case study"
-              className="ml-1 grid h-10 w-10 place-items-center rounded-full bg-[var(--ink)] text-[var(--page)] outline-none transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-[#5b5b5b] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--page)]"
+              className="ml-1 grid h-9 w-9 place-items-center rounded-[2.5px] bg-[var(--ink)] text-[var(--page)] outline-none transition-transform hover:scale-105"
             >
               <X className="h-4 w-4" />
             </button>
@@ -762,7 +1106,7 @@ function CaseStudy({
         <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <div key={project.title} className="px-5 pb-20 pt-10 sm:px-10 sm:pt-14">
             <div className="max-w-3xl">
-              <h2 className="text-4xl font-semibold leading-[1.02] tracking-tight sm:text-6xl">
+              <h2 className="font-display text-4xl font-semibold leading-[1.02] tracking-tight sm:text-6xl">
                 {project.title}
               </h2>
               <p className="mt-6 text-lg leading-relaxed text-[var(--muted)] sm:text-xl">
@@ -770,7 +1114,7 @@ function CaseStudy({
               </p>
             </div>
 
-            <div className="mt-10 aspect-[16/9] overflow-hidden rounded-[1.5rem] border border-[var(--line)] bg-neutral-950">
+            <div className="mt-10 aspect-[16/9] overflow-hidden rounded-[4px] border border-[var(--line)] bg-neutral-950">
               <ProjectPicture
                 src={project.image}
                 alt={project.title}
@@ -783,7 +1127,7 @@ function CaseStudy({
               <dl className="mt-12 grid grid-cols-2 gap-x-6 gap-y-8 border-y border-[var(--line)] py-8 md:grid-cols-4">
                 {project.metrics.map((m) => (
                   <div key={m.label}>
-                    <dd className="text-3xl font-semibold tabular-nums tracking-tight sm:text-4xl">
+                    <dd className="font-display text-3xl font-semibold tabular-nums tracking-tight sm:text-4xl">
                       <CountUp value={m.value} disabled={reduced} rootRef={scrollRef} />
                     </dd>
                     <dt className="mt-1 text-sm text-[var(--muted)]">{m.label}</dt>
@@ -795,18 +1139,18 @@ function CaseStudy({
             <div className="mt-14 grid grid-cols-1 gap-12 lg:grid-cols-12">
               <div className="space-y-12 lg:col-span-7">
                 <section>
-                  <h3 className="text-xl font-semibold tracking-tight">How it works</h3>
+                  <h3 className="font-display text-xl font-semibold tracking-tight">How it works</h3>
                   <p className="mt-3 max-w-[62ch] text-base leading-relaxed text-[var(--muted)]">
                     {project.impact}
                   </p>
                 </section>
 
                 <section>
-                  <h3 className="text-xl font-semibold tracking-tight">What was delivered</h3>
+                  <h3 className="font-display text-xl font-semibold tracking-tight">What was delivered</h3>
                   <ul className="mt-4 divide-y divide-[var(--line)] border-y border-[var(--line)]">
                     {project.features.map((f) => (
                       <li key={f} className="flex gap-3 py-4 text-[15px] leading-relaxed">
-                        <span aria-hidden="true" className={cn("mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-current", ACCENT_TEXT)} />
+                        <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--ink)]" />
                         <span>{f}</span>
                       </li>
                     ))}
@@ -815,7 +1159,7 @@ function CaseStudy({
               </div>
 
               <aside className="lg:col-span-5">
-                <div className="space-y-6 rounded-[1.5rem] border border-[var(--line)] bg-[var(--surface)] p-6 lg:sticky lg:top-6">
+                <div className="space-y-6 rounded-[4px] border border-[var(--line)] bg-[var(--surface)] p-6 lg:sticky lg:top-6">
                   <dl className="space-y-5 text-sm">
                     <div>
                       <dt className="text-[var(--muted)]">Role</dt>
@@ -831,7 +1175,7 @@ function CaseStudy({
                         {project.stack.map((t) => (
                           <span
                             key={t}
-                            className="rounded-full border border-[var(--line)] px-2.5 py-1 text-xs text-[var(--muted)]"
+                            className="rounded-[2.5px] border border-[var(--line)] bg-[var(--page)] px-2.5 py-1 text-xs text-[var(--muted)]"
                           >
                             {t}
                           </span>
@@ -845,7 +1189,7 @@ function CaseStudy({
                       <Link
                         to={project.galleryLink}
                         onClick={() => playClick()}
-                        className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[var(--ink)] text-sm font-medium text-[var(--page)] outline-none transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-[#5b5b5b]"
+                        className="inline-flex h-11 items-center justify-center gap-2 rounded-[2.5px] bg-[var(--ink)] text-sm font-semibold text-[var(--page)] outline-none transition-opacity hover:opacity-90"
                       >
                         Open gallery
                         <ArrowUpRight className="h-4 w-4" />
@@ -856,7 +1200,7 @@ function CaseStudy({
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={() => playClick()}
-                        className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[var(--ink)] text-sm font-medium text-[var(--page)] outline-none transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-[#5b5b5b]"
+                        className="inline-flex h-11 items-center justify-center gap-2 rounded-[2.5px] bg-[var(--ink)] text-sm font-semibold text-[var(--page)] outline-none transition-opacity hover:opacity-90"
                       >
                         Visit live site
                         <ArrowUpRight className="h-4 w-4" />
@@ -868,7 +1212,7 @@ function CaseStudy({
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={() => playClick()}
-                        className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-[var(--line)] text-sm font-medium outline-none transition-colors hover:border-[var(--ink)] focus-visible:ring-2 focus-visible:ring-[#5b5b5b]"
+                        className="inline-flex h-11 items-center justify-center gap-2 rounded-[2.5px] border border-[var(--line)] bg-[var(--page)] text-sm font-semibold outline-none transition-colors hover:bg-[var(--surface-strong)]"
                       >
                         <GithubIcon />
                         View source
@@ -883,15 +1227,15 @@ function CaseStudy({
               <button
                 type="button"
                 onClick={() => onGo(index + 1)}
-                className="group mt-20 flex w-full items-center justify-between gap-6 border-t border-[var(--line)] pt-8 text-left outline-none focus-visible:ring-2 focus-visible:ring-[#5b5b5b]"
+                className="group mt-20 flex w-full items-center justify-between gap-6 border-t border-[var(--line)] pt-8 text-left outline-none"
               >
                 <span>
                   <span className="text-sm text-[var(--muted)]">Next project</span>
-                  <span className="mt-1 block text-3xl font-semibold tracking-tight transition-transform duration-500 ease-out group-hover:translate-x-2 sm:text-5xl">
+                  <span className="mt-1 block font-display text-3xl font-semibold tracking-tight transition-transform duration-500 ease-out group-hover:translate-x-2 sm:text-5xl">
                     {nextTitle}
                   </span>
                 </span>
-                <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full border border-[var(--line)] transition-colors duration-300 group-hover:border-[var(--ink)] group-hover:bg-[var(--ink)] group-hover:text-[var(--page)]">
+                <span className="grid h-14 w-14 shrink-0 place-items-center rounded-[2.5px] border border-[var(--line)] transition-colors duration-300 group-hover:border-[var(--ink)] group-hover:bg-[var(--ink)] group-hover:text-[var(--page)]">
                   <ArrowRight className="h-5 w-5" />
                 </span>
               </button>
@@ -904,12 +1248,12 @@ function CaseStudy({
 }
 
 /* ========================================================================== */
-/*  Projects section                                                          */
+/*  Projects Section                                                          */
 /* ========================================================================== */
 
 export function Projects() {
   const reduced = usePrefersReducedMotion();
-  const desktop = useIsDesktop();
+  const desktop = useFinePointerDesktop();
 
   const [filter, setFilter] = useState<FilterCategory>("all");
   const [openIndex, setOpenIndex] = useState<number | null>(null);
@@ -959,94 +1303,81 @@ export function Projects() {
   return (
     <section
       id="work"
-      className="relative scroll-mt-16 bg-[var(--page)] py-[var(--section-low)] transition-colors duration-500 sm:scroll-mt-20 lg:scroll-mt-24"
+      data-featured-work=""
+      className="relative scroll-mt-16 bg-[var(--page)] px-[var(--site-margin)] py-[var(--section-high)] transition-colors duration-300"
     >
-      {/* Header */}
-      <Container>
-        <div className="grid gap-10 lg:grid-cols-12 lg:items-end">
-          <h2 className="text-[clamp(2.75rem,8vw,7rem)] font-semibold leading-[0.95] tracking-[-0.04em] text-[var(--ink)] lg:col-span-8">
-            <RevealLine reduced={reduced}>Selected work,</RevealLine>
-            <RevealLine reduced={reduced} delay={0.1}>
-              built with intent.
-            </RevealLine>
-          </h2>
+      {/* Header Row: Featured Work + minimal category filter */}
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+        <h2 className="font-display text-[clamp(1.375rem,1.02rem+0.82vw,2.25rem)] font-[580] leading-[1.15] tracking-[-0.02em] text-[var(--ink)]">
+          Featured Work
+        </h2>
 
-          <p className="max-w-[38ch] text-base leading-relaxed text-[var(--muted)] lg:col-span-4 lg:justify-self-end lg:pb-3">
-            Web products, data pipelines and brand systems. {pad(projects.length)} projects, each with
-            the story behind it.
-          </p>
-        </div>
-
-        <div className="mt-12 sm:mt-16">
-          <FilterBar filter={filter} counts={counts} reduced={reduced} onChange={changeFilter} />
-        </div>
-      </Container>
-
-      {/* Featured */}
-      <div className="mt-10 sm:mt-14">
-        {list.length === 0 ? (
-          <Container>
-            <div className="rounded-[2rem] border border-dashed border-[var(--line)] px-6 py-24 text-center">
-              <p className="text-lg font-medium text-[var(--ink)]">Nothing in this category yet</p>
-              <p className="mt-1 text-sm text-[var(--muted)]">Try another filter to see more projects.</p>
+        <div
+          role="group"
+          aria-label="Filter projects"
+          className="inline-flex max-w-full items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {FILTERS.map(({ key, label }) => {
+            const on = filter === key;
+            return (
               <button
+                key={key}
                 type="button"
-                onClick={() => changeFilter("all")}
-                className="mt-6 inline-flex h-11 items-center rounded-full bg-[var(--ink)] px-5 text-sm font-medium text-[var(--page)] outline-none focus-visible:ring-2 focus-visible:ring-[#5b5b5b]"
+                aria-pressed={on}
+                onClick={() => changeFilter(key)}
+                className={cn(
+                  "relative shrink-0 rounded-[2.5px] px-3 py-1.5 font-sans text-sm font-semibold leading-[1.25] transition-colors duration-200",
+                  on
+                    ? "bg-[var(--ink)] text-[var(--page)]"
+                    : "bg-transparent text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--ink)]",
+                )}
               >
-                Show all work
+                <span>{label}</span>
+                <span className="ml-1.5 font-mono text-[11px] opacity-60">{counts[key]}</span>
               </button>
-            </div>
-          </Container>
-        ) : (
-          <FeaturedStack
-            key={filter}
-            list={list}
-            desktop={desktop}
-            reduced={reduced}
-            onOpen={openCase}
-          />
-        )}
+            );
+          })}
+        </div>
       </div>
 
-      {/* Archive */}
+      {/* Featured Drag Slider */}
+      {list.length === 0 ? (
+        <div className="rounded-[4px] border border-dashed border-[var(--line)] px-6 py-20 text-center">
+          <p className="font-display text-lg font-medium text-[var(--ink)]">
+            Nothing in this category yet
+          </p>
+          <button
+            type="button"
+            onClick={() => changeFilter("all")}
+            className="mt-5 inline-flex items-center rounded-[2.5px] bg-[var(--ink)] px-4 py-2 font-sans text-sm font-semibold text-[var(--page)]"
+          >
+            Show all work
+          </button>
+        </div>
+      ) : (
+        <FeaturedWorkSlider
+          key={filter}
+          list={list}
+          desktop={desktop}
+          reduced={reduced}
+          onOpen={openCase}
+        />
+      )}
+
+      {/* Quiet Editorial Archive below slider */}
       {list.length > 0 && (
-        <Container>
-          <div className="mt-28 sm:mt-40">
-            <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-              <h3 className="text-3xl font-semibold tracking-tight text-[var(--ink)] sm:text-5xl">
-                All projects
-              </h3>
-              <p className="text-sm text-[var(--muted)]">
-                {desktop ? "Hover to preview, click to open" : "Tap to open"}
-              </p>
-            </div>
-
-            <Archive list={list} desktop={desktop} reduced={reduced} onOpen={openCase} />
-
-            <div className="mt-12 flex flex-wrap items-center justify-between gap-4 text-sm text-[var(--muted)]">
-              <p>Ayush Singh, Portfolio 2026</p>
-              <div className="flex items-center gap-6">
-                <Link
-                  to="/canva-gallery"
-                  onClick={() => playClick()}
-                  className="inline-flex items-center gap-1.5 underline-offset-4 outline-none transition-colors hover:text-[var(--ink)] hover:underline focus-visible:text-[var(--ink)] focus-visible:underline"
-                >
-                  Canva gallery
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                </Link>
-                <Link
-                  to="/resume"
-                  onClick={() => playClick()}
-                  className="inline-flex items-center gap-1.5 underline-offset-4 outline-none transition-colors hover:text-[var(--ink)] hover:underline focus-visible:text-[var(--ink)] focus-visible:underline"
-                >
-                  Résumé
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-            </div>
+        <div className="mt-16 sm:mt-24">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+            <h3 className="font-display text-[clamp(1.25rem,1rem+0.7vw,1.85rem)] font-[580] tracking-[-0.02em] text-[var(--ink)]">
+              All Projects
+            </h3>
+            <p className="font-sans text-sm font-medium text-[var(--muted)]">
+              {desktop ? "Hover to preview, click to open case study" : "Tap to open"}
+            </p>
           </div>
-        </Container>
+
+          <Archive list={list} desktop={desktop} reduced={reduced} onOpen={openCase} />
+        </div>
       )}
 
       <AnimatePresence>
@@ -1067,3 +1398,4 @@ export function Projects() {
     </section>
   );
 }
+export default Projects;

@@ -1,166 +1,297 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowUpRight, CheckCircle2 } from "lucide-react";
-import { Container } from "../components/Container";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useGSAP } from "@gsap/react";
+import { ArrowRight } from "lucide-react";
 import { ServiceIcon } from "../components/ServiceIcon";
 import { services, type Service } from "../data/portfolio";
 import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
-import { playClick, playTab } from "../utils/soundEffects";
+import { playClick, playHoverTick, playTab } from "../utils/soundEffects";
 import { scrollToSection } from "../utils/scrollToSection";
 import { cn } from "../utils/cn";
 
+gsap.registerPlugin(ScrollTrigger, useGSAP);
+
+function ServiceSchematic({ icon, reduced }: { icon: Service["icon"]; reduced: boolean }) {
+  if (icon === "blocks") {
+    const nodes = ["Client UI", "Edge API", "Data Layer"];
+    return (
+      <div className="mt-5 rounded-[4px] bg-[var(--page)] p-3.5 shadow-[inset_0_0_0_1px_var(--line)]">
+        <div className="mb-2.5 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--muted)]">
+          <span>Architecture Flow</span>
+          <span>60fps · Edge</span>
+        </div>
+        <div className="grid grid-cols-3 items-center gap-2">
+          {nodes.map((node, i) => (
+            <motion.div
+              key={node}
+              initial={reduced ? false : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35, delay: i * 0.07, ease: [0.16, 1, 0.3, 1] }}
+              className="flex items-center justify-between rounded-[2.5px] bg-[var(--surface)] px-2.5 py-1.5 font-mono text-[10px] font-medium text-[var(--ink)]"
+            >
+              <span className="truncate">{node}</span>
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--ink)]" />
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (icon === "motion") {
+    const stages = [
+      { label: "Prompt", w: "44%" },
+      { label: "Model", w: "78%" },
+      { label: "Output", w: "94%" },
+    ];
+    return (
+      <div className="mt-5 rounded-[4px] bg-[var(--page)] p-3.5 shadow-[inset_0_0_0_1px_var(--line)]">
+        <div className="mb-2.5 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--muted)]">
+          <span>Generative Pipeline</span>
+          <span>Streaming</span>
+        </div>
+        <div className="space-y-2">
+          {stages.map((stage, i) => (
+            <div key={stage.label} className="flex items-center gap-2 font-mono text-[10px]">
+              <span className="w-12 shrink-0 text-[var(--muted)]">{stage.label}</span>
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--surface-strong)]">
+                <motion.div
+                  initial={reduced ? { width: stage.w } : { width: "0%" }}
+                  animate={{ width: stage.w }}
+                  transition={{ duration: 0.55, delay: i * 0.09, ease: [0.16, 1, 0.3, 1] }}
+                  className="h-full rounded-full bg-[var(--ink)]"
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  const bars = [38, 62, 54, 82, 74, 96];
+  return (
+    <div className="mt-5 rounded-[4px] bg-[var(--page)] p-3.5 shadow-[inset_0_0_0_1px_var(--line)]">
+      <div className="mb-2.5 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--muted)]">
+        <span>BI Telemetry</span>
+        <span>DAX · SQL</span>
+      </div>
+      <div className="flex h-10 items-end gap-1.5">
+        {bars.map((h, i) => (
+          <motion.div
+            key={i}
+            initial={reduced ? { height: `${h}%` } : { height: "12%" }}
+            animate={{ height: `${h}%` }}
+            transition={{ duration: 0.5, delay: i * 0.055, ease: [0.16, 1, 0.3, 1] }}
+            className={cn(
+              "flex-1 rounded-t-[2px] bg-[var(--ink)]",
+              i === bars.length - 1 ? "opacity-100" : "opacity-30",
+            )}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function Services() {
   const reducedMotion = usePrefersReducedMotion();
-  const [activeService, setActiveService] = useState<Service>(services[0]);
+  const sectionRef = useRef<HTMLElement>(null);
+  const previewCardRef = useRef<HTMLDivElement>(null);
+  const [activeIdx, setActiveIdx] = useState(0);
 
-  const handleSelectService = (service: Service) => {
+  const activeService = services[activeIdx] ?? services[0];
+
+  const handleSelectService = (idx: number) => {
     playTab();
-    setActiveService(service);
+    setActiveIdx(idx);
   };
+
+  /* Initial row entrance reveal */
+  useGSAP(
+    () => {
+      if (reducedMotion || !sectionRef.current) return;
+      gsap.fromTo(
+        "[data-service-row]",
+        { y: 24, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.7,
+          stagger: 0.09,
+          ease: "power3.out",
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: "top 75%",
+            once: true,
+          },
+        },
+      );
+    },
+    { scope: sectionRef, dependencies: [reducedMotion] },
+  );
+
+  /* Smooth vertical tracking of the right preview card to align with the active service row (matching jeppesen.dev) */
+  useEffect(() => {
+    const card = previewCardRef.current;
+    if (!card) return;
+
+    const mm = gsap.matchMedia();
+    mm.add("(min-width: 768px)", () => {
+      const pct = services.length > 1 ? (activeIdx / (services.length - 1)) * 100 : 0;
+      if (reducedMotion) {
+        gsap.set(card, { top: `${pct}%`, yPercent: -pct });
+      } else {
+        gsap.to(card, {
+          top: `${pct}%`,
+          yPercent: -pct,
+          duration: 0.55,
+          ease: "power3.out",
+          force3D: true,
+        });
+      }
+    });
+
+    return () => mm.revert();
+  }, [activeIdx, reducedMotion]);
 
   return (
     <section
       id="services"
-      className="relative scroll-mt-16 overflow-hidden bg-[var(--page)] py-[var(--section-low)] text-[var(--ink)] transition-colors duration-300 sm:scroll-mt-20 lg:scroll-mt-24"
+      ref={sectionRef}
+      aria-label="Services"
+      className="relative scroll-mt-16 bg-[var(--page)] px-[var(--site-margin)] pt-[var(--section-high)] pb-[var(--section-medium)] text-[var(--ink)] transition-colors duration-300 sm:scroll-mt-20"
     >
-      <Container className="relative z-10">
-        {/* Editorial Header matching jeppesen.dev */}
-        <div className="mb-10 border-b border-[var(--line)] pb-6">
-          <p className="mb-3 font-mono text-xs uppercase tracking-[0.18em] text-[var(--muted)]">
-            Services
-          </p>
-          <h2 className="font-display text-[clamp(2rem,4vw,3.75rem)] font-semibold leading-[0.98] tracking-[-0.03em]">
-            Specialized services &amp; solutions.
-          </h2>
-        </div>
+      {/* Eyebrow Heading matching Featured Work */}
+      <h2 className="mb-8 font-display text-[clamp(1.375rem,1.02rem+0.82vw,2.25rem)] font-[580] leading-[1.15] tracking-[-0.02em] text-[var(--ink)]">
+        Services
+      </h2>
 
-        {/* jeppesen.dev 12-Column Editorial Split */}
-        <div className="grid grid-cols-1 items-start gap-[var(--gutter)] lg:grid-cols-12">
-          {/* Left 7 Cols: Oversized Interactive Service Titles */}
-          <ul className="flex flex-col divide-y divide-[var(--line)] lg:col-span-7" aria-label="Services">
-            {services.map((service, idx) => {
-              const isSelected = activeService.title === service.title;
-              return (
-                <li key={service.title}>
-                  <button
-                    type="button"
-                    onClick={() => handleSelectService(service)}
-                    onMouseEnter={() => setActiveService(service)}
-                    aria-pressed={isSelected}
-                    className={cn(
-                      "group relative flex w-full items-center justify-between gap-4 py-5 pl-4 text-left transition-all duration-300 sm:py-7",
-                      isSelected
-                        ? "translate-x-1 text-[var(--ink)]"
-                        : "text-[var(--muted)] hover:translate-x-1 hover:text-[var(--ink)]",
-                    )}
-                  >
-                    {isSelected && (
-                      <motion.span
-                        layoutId="service-active-bar"
-                        aria-hidden="true"
-                        transition={reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 380, damping: 32 }}
-                        className="absolute left-0 top-5 bottom-5 w-[2px] bg-[var(--ink)] sm:top-7 sm:bottom-7"
-                      />
-                    )}
-                    <div className="flex items-baseline gap-4 sm:gap-6">
-                      <span className="font-mono text-xs tabular-nums opacity-60">
-                        0{idx + 1}
-                      </span>
-                      <span className="font-display text-[clamp(1.75rem,4.2vw,4rem)] font-semibold leading-[0.98] tracking-[-0.03em]">
-                        {service.title}
-                      </span>
+      {/* 12-Column Editorial Split */}
+      <div className="mx-auto grid max-w-none grid-cols-12 items-stretch gap-[var(--gutter)]">
+        {/* Left 7 Cols: Monumental Clash Grotesk Service List */}
+        <ul
+          className="col-span-12 m-0 flex list-none flex-col justify-between p-0 md:col-span-7 md:min-h-[540px]"
+          aria-label="Service offerings"
+        >
+          {services.map((service, idx) => {
+            const isSelected = activeIdx === idx;
+            return (
+              <li key={service.title} data-service-row="" className="py-2 md:py-3">
+                <button
+                  type="button"
+                  onClick={() => handleSelectService(idx)}
+                  onMouseEnter={() => {
+                    if (activeIdx !== idx) {
+                      playHoverTick(idx);
+                      setActiveIdx(idx);
+                    }
+                  }}
+                  aria-pressed={isSelected}
+                  className={cn(
+                    "group flex w-full items-baseline gap-4 text-left outline-none transition-[transform,color,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ink)]",
+                    isSelected
+                      ? "translate-x-[6px] text-[var(--ink)] opacity-100"
+                      : "translate-x-0 text-[var(--ink)] opacity-40 hover:translate-x-[4px] hover:opacity-75",
+                  )}
+                >
+                  <span className="font-mono text-xs tabular-nums text-[var(--muted)]">
+                    0{idx + 1}
+                  </span>
+                  <span className="font-display text-[clamp(2.25rem,1.35rem+4.4vw,5.75rem)] font-semibold leading-[0.95] tracking-[-0.03em]">
+                    {service.title}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+
+        {/* Right 5 Cols: Vertically Tracking Editorial Preview Panel */}
+        <div className="relative col-span-12 mt-6 min-w-0 md:col-span-5 md:mt-0 md:min-h-[540px]">
+          <div
+            ref={previewCardRef}
+            className="w-full md:absolute md:left-0"
+          >
+            <div className="rounded-[4px] bg-[color-mix(in_oklab,var(--ink)_5%,transparent)] p-5 shadow-[inset_0_0_0_1px_var(--line)] sm:p-7">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeService.title}
+                  initial={reducedMotion ? false : { opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={reducedMotion ? undefined : { opacity: 0, y: -10 }}
+                  transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                >
+                  {/* Card Top Meta */}
+                  <div className="flex items-center justify-between gap-3 border-b border-[var(--line)] pb-4">
+                    <div className="flex items-center gap-3">
+                      <div className="grid h-9 w-9 place-items-center rounded-[4px] bg-[var(--page)] shadow-[inset_0_0_0_1px_var(--line)]">
+                        <ServiceIcon icon={activeService.icon} className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <span className="block font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--muted)]">
+                          Timeline
+                        </span>
+                        <span className="font-sans text-sm font-semibold text-[var(--ink)]">
+                          {activeService.timeline}
+                        </span>
+                      </div>
                     </div>
 
-                    <span className="hidden shrink-0 font-mono text-[11px] uppercase tracking-[0.14em] opacity-70 sm:inline">
-                      {service.timeline}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-
-          {/* Right 5 Cols: Sticky Architectural Inspection Panel */}
-          <div className="lg:sticky lg:top-24 lg:col-span-5">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={activeService.title}
-                initial={reducedMotion ? false : { opacity: 0, y: 8, scale: 0.985 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={reducedMotion ? undefined : { opacity: 0, y: -8, scale: 0.985 }}
-                transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
-                className="rounded-[4px] border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-8"
-              >
-                <div className="flex items-center justify-between border-b border-[var(--line)] pb-4">
-                  <div className="flex items-center gap-3">
-                    <div className="grid h-10 w-10 place-items-center rounded-[4px] border border-[var(--line)] bg-[var(--page)]">
-                      <ServiceIcon icon={activeService.icon} className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <span className="block font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--muted)]">
-                        Target Timeline
-                      </span>
-                      <span className="font-sans text-sm font-semibold text-[var(--ink)]">
-                        {activeService.timeline}
-                      </span>
+                    <div className="flex flex-wrap justify-end gap-1.5">
+                      {activeService.bestFor.slice(0, 2).map((tag) => (
+                        <span
+                          key={tag}
+                          className="rounded-[2.5px] bg-[var(--page)] px-2.5 py-1 font-mono text-[10px] font-medium text-[var(--muted)] shadow-[inset_0_0_0_1px_var(--line)]"
+                        >
+                          {tag}
+                        </span>
+                      ))}
                     </div>
                   </div>
-                  <span className="rounded-[2.5px] border border-[var(--line)] bg-[var(--page)] px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-[var(--muted)]">
-                    Scope Spec
-                  </span>
-                </div>
 
-                <h3 className="mt-5 font-display text-2xl font-semibold tracking-tight text-[var(--ink)]">
-                  {activeService.title}
-                </h3>
-                <p className="mt-2.5 text-sm leading-relaxed text-[var(--muted)]">
-                  {activeService.outcome}
-                </p>
+                  {/* Description & Outcome */}
+                  <h3 className="mt-4 font-display text-2xl font-[580] tracking-[-0.02em] text-[var(--ink)]">
+                    {activeService.title}
+                  </h3>
+                  <p className="mt-2 font-sans text-[clamp(0.95rem,0.92rem+0.15vw,1.1rem)] font-medium leading-[1.4] text-[var(--muted)]">
+                    {activeService.outcome}
+                  </p>
 
-                {/* Key Deliverables */}
-                <div className="mt-6 border-t border-[var(--line)] pt-5">
-                  <h4 className="mb-3 flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--ink)]">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-[var(--muted)]" />
-                    <span>Key Deliverables</span>
-                  </h4>
-                  <ul className="space-y-2 text-xs text-[var(--muted)] sm:text-sm">
+                  <ServiceSchematic icon={activeService.icon} reduced={reducedMotion} />
+
+                  {/* Deliverables */}
+                  <ul className="mt-5 space-y-2 border-t border-[var(--line)] pt-4 font-sans text-sm font-medium text-[var(--ink)]">
                     {activeService.deliverables.map((item) => (
-                      <li key={item} className="flex items-start gap-2">
-                        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--ink)]" />
+                      <li key={item} className="flex items-center gap-2.5">
+                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--ink)]" aria-hidden="true" />
                         <span>{item}</span>
                       </li>
                     ))}
                   </ul>
-                </div>
 
-                {/* Tags */}
-                <div className="mt-6 flex flex-wrap gap-1.5">
-                  {activeService.bestFor.map((item) => (
-                    <span
-                      key={item}
-                      className="rounded-[2.5px] border border-[var(--line)] bg-[var(--page)] px-2.5 py-1 font-mono text-[11px] text-[var(--muted)]"
-                    >
-                      {item}
-                    </span>
-                  ))}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    playClick();
-                    scrollToSection("#contact");
-                  }}
-                  className="mt-6 inline-flex h-[46px] w-full items-center justify-between rounded-[4px] bg-[var(--ink)] px-5 text-sm font-semibold text-[var(--page)] transition-opacity hover:opacity-85"
-                >
-                  <span>Initiate Project Inquiry</span>
-                  <ArrowUpRight className="h-4 w-4" />
-                </button>
-              </motion.div>
-            </AnimatePresence>
+                  {/* Action */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playClick();
+                      scrollToSection("#contact");
+                    }}
+                    className="group mt-5 inline-flex w-full items-center justify-between rounded-[2.5px] bg-[var(--ink)] px-4 py-3 font-sans text-sm font-semibold text-[var(--page)] transition-opacity duration-200 hover:opacity-90"
+                  >
+                    <span>Start a project</span>
+                    <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
+                  </button>
+                </motion.div>
+              </AnimatePresence>
+            </div>
           </div>
         </div>
-      </Container>
+      </div>
     </section>
   );
 }
+
+export default Services;
