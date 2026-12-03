@@ -163,16 +163,16 @@ export function Footer() {
   return (
     <footer
       ref={footerRef}
-      className="relative z-[1] flex min-h-[48svh] w-full flex-col justify-between overflow-hidden bg-[#252525] text-[#f2ede4] dark:border-t dark:border-[var(--line)] dark:bg-[#161619] sm:min-h-[68vh]"
+      className="relative z-[1] flex w-full flex-col justify-between gap-12 overflow-hidden bg-[#252525] pt-8 text-[#f2ede4] dark:border-t dark:border-[var(--line)] dark:bg-[#161619] sm:gap-16 sm:pt-12"
       aria-label="Site Footer"
     >
       {/* ── 1. Top Row: Minimal Navigation Links + Back-to-Top Arrow ── */}
       <div className="footer-reveal flex w-full flex-row items-start justify-between gap-4 p-[var(--site-margin)]">
         <nav
           aria-label="Footer navigation"
-          className="font-display text-[clamp(1rem,0.96rem+0.18vw,1.25rem)] font-[580] leading-[1.15] text-[#f2ede4]"
+          className="font-display text-[15px] font-[580] leading-[1.15] text-[#f2ede4] sm:text-[clamp(1rem,0.96rem+0.18vw,1.25rem)]"
         >
-          <ul className="flex flex-row flex-wrap gap-x-5 gap-y-2 sm:gap-12 lg:gap-16">
+          <ul className="flex flex-row flex-wrap gap-x-4 gap-y-2 sm:gap-x-10 lg:gap-x-14">
             {TOP_LINKS.map((item) => (
               <li key={item.label}>
                 {item.external ? (
@@ -228,8 +228,8 @@ export function Footer() {
       </div>
 
       {/* ── 2. Bottom Stack: Meta + Copy/Email Row + Edge-to-Edge Wordmark ── */}
-      <div className="mt-auto flex w-full flex-col">
-        <div className="footer-reveal flex w-full flex-row items-end justify-between gap-6 px-[var(--site-margin)] py-2 text-[#f2ede4] max-sm:flex-col max-sm:items-start">
+      <div className="flex w-full flex-col gap-6 sm:gap-8">
+        <div className="footer-reveal flex w-full flex-col items-start justify-between gap-6 px-[var(--site-margin)] py-2 text-[#f2ede4] lg:flex-row lg:items-end">
           {/* Left: Quiet Metadata & Editorial Sign-off */}
           <div className="flex flex-col gap-4 sm:pb-[0.8vw]">
             <ul className="flex flex-row flex-wrap items-center gap-x-6 gap-y-1.5 font-sans text-xs text-[#f2ede4]/75">
@@ -301,49 +301,32 @@ export function Footer() {
           </a>
         </div>
 
-        {/* Monumental Edge-to-Edge Wordmark: AYUSH✳ (glued flush to screen edges) */}
+        {/* Monumental Edge-to-Edge Wordmark: AYUSH✳ (glued flush to bottom edge) */}
         <div
           aria-hidden="true"
-          className="footer-wordmark-wrap relative mt-4 w-full select-none overflow-hidden px-0 will-change-transform sm:mt-2"
+          className="footer-wordmark-wrap relative w-full select-none overflow-hidden pl-0 pr-[var(--site-margin)] pb-0 will-change-transform"
         >
-          <div className="relative aspect-[5.2/1] w-full sm:aspect-[6.67/1]">
-            {/* A */}
+          <div className="flex w-full items-end justify-between gap-4">
             <svg
-              viewBox="0 0 135 150"
-              className="absolute left-0 bottom-0 h-full w-[16.2%] overflow-visible fill-[#f2ede4]"
+              viewBox="0 0 650 144"
+              className="block h-auto w-[78%] overflow-visible fill-[#f2ede4] sm:w-[80%]"
               preserveAspectRatio="xMinYMax meet"
             >
               <text
                 x="-4"
-                y="149"
+                y="142"
                 className="font-display font-semibold"
                 style={{ fontSize: "194px", letterSpacing: "-0.02em" }}
               >
-                A
-              </text>
-            </svg>
-
-            {/* YUSH */}
-            <svg
-              viewBox="0 0 540 150"
-              className="absolute left-[15.2%] bottom-0 h-full w-[67%] overflow-visible fill-[#f2ede4]"
-              preserveAspectRatio="xMinYMax meet"
-            >
-              <text
-                x="0"
-                y="149"
-                className="font-display font-semibold"
-                style={{ fontSize: "194px", letterSpacing: "-0.02em" }}
-              >
-                YUSH
+                AYUSH
               </text>
             </svg>
 
             {/* 8-arm Asterisk */}
-            <div className="footer-aster-spin absolute left-[83.2%] bottom-0 h-[88%] w-[16.8%]">
+            <div className="footer-aster-spin aspect-square w-[16%] shrink-0 sm:w-[13.5%]">
               <svg
-                viewBox="0 0 133.1 132.3"
-                className="h-full w-full fill-[#f2ede4]"
+                viewBox="2 2 129 128"
+                className="block h-full w-full fill-[#f2ede4]"
               >
                 <polygon points="130.6 56.5 89.9 56.5 118.6 27.7 105 14 76.2 42.8 76.2 2.1 56.9 2.1 56.9 42.8 28.1 14 14.5 27.7 43.2 56.5 2.6 56.5 2.6 75.8 43.2 75.8 14.5 104.5 28.1 118.2 56.9 89.5 56.9 130.1 76.2 130.1 76.2 89.5 105 118.2 118.6 104.5 89.9 75.8 130.6 75.8 130.6 56.5" />
               </svg>

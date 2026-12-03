@@ -8,7 +8,7 @@ const STACK_HIGHLIGHTS = [
   { name: "AI Creator Hub", role: "Generative Suite" },
   { name: "PulseAnalytics", role: "ML & Power BI" },
   { name: "Canva Systems", role: "Brand Direction" },
-  { name: "Tadka Dining", role: "Hospitality Web" },
+  { name: "House of Crave", role: "Hospitality Web" },
 ];
 
 const TESTIMONIALS = [
@@ -25,7 +25,7 @@ const TESTIMONIALS = [
   {
     quote:
       "Rare attention to motion, typography, and performance. Every detail from layout rhythm to sub-second responsiveness felt deliberate.",
-    author: "Founder · Tadka Indian Dining",
+    author: "Founder · House of Crave",
   },
 ];
 
@@ -45,7 +45,7 @@ export function ProofBand() {
   return (
     <section
       aria-label="Selected collaborations and feedback"
-      className="relative bg-[#252525] px-[var(--site-margin)] py-12 text-[#f2ede4] sm:py-16 md:py-20"
+      className="relative bg-[#252525] px-[var(--site-margin)] py-14 text-[#f2ede4] sm:py-20 md:py-24"
     >
       <div className="mx-auto grid max-w-none grid-cols-12 gap-[var(--gutter)]">
         {/* Left: Systems & Collaborations */}

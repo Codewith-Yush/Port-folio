@@ -58,12 +58,9 @@ export const personalInfo = {
 };
 
 export const navItems = [
-  { label: "Home", href: "/" },
   { label: "About", href: "/about" },
   { label: "Projects", href: "/projects" },
-  { label: "Services", href: "#services" },
   { label: "Gallery", href: "/canva-gallery" },
-  { label: "Resume", href: "/resume" },
   { label: "Contact", href: "#contact" },
 ];
 
@@ -162,29 +159,29 @@ export const projects: Project[] = [
     ],
   },
   {
-    slug: "tadka-indian-dining",
-    title: "Tadka Indian Dining",
+    slug: "house-of-crave",
+    title: "House of Crave",
     category: "web",
-    stack: ["React", "Tailwind CSS", "JavaScript", "Responsive UI"],
+    stack: ["React", "Next.js", "Tailwind CSS", "TypeScript"],
     description:
-      "A culinary web experience for an authentic Indian restaurant, featuring interactive category menus, reservation inquiries, and appetizing visual storytelling.",
-    image: "/images/projects/tadka.webp",
+      "An editorial fine-dining web experience for a riverfront Varanasi atelier, pairing an 11-sequence degustation folio with private salon reservations.",
+    image: "/images/projects/house-of-crave.webp",
+    video: "/videos/house-of-crave.mp4",
     role: "UI/UX Design & Frontend Engineering",
-    year: "2025",
+    year: "2026",
     impact:
-      "Designed and launched an engaging restaurant platform that drives table reservations and showcases culinary specialties with high conversion.",
+      "Crafted an atmospheric luxury hospitality platform featuring curated tasting sequences, river-barge arrival protocols, and seamless table allocation requests.",
     features: [
-      "Dynamic interactive menu with rich dietary filters and pricing",
-      "Fast online table reservation and direct inquiry flow",
-      "Cinematic culinary gallery with smooth touch swipe support",
-      "100% mobile-first responsive layout with sub-second page loads",
+      "11-sequence seasonal degustation menu and cellar pairing folio",
+      "Interactive table allocation and private haveli reservation flow",
+      "Editorial serif typography with dark gold-and-sandstone aesthetic",
+      "Responsive hospitality layout with river-entrance protocol guide",
     ],
     metrics: [
-      { value: "98/100", label: "Lighthouse performance score" },
-      { value: "100%", label: "mobile-optimized reservation flow" },
+      { value: "11-Course", label: "curated tasting folio" },
+      { value: "100%", label: "responsive reservation flow" },
     ],
-    link: "https://tadka-indian-restaurant.vercel.app/",
-    github: "https://github.com/codewith-Yush/tadka-restaurant",
+    link: "https://house-of-crave.vercel.app/",
   },
 ];
 

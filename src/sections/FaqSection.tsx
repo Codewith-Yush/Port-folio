@@ -37,7 +37,7 @@ export function FaqSection() {
   return (
     <section
       aria-label="Frequently asked questions"
-      className="bg-[var(--page)] px-[var(--site-margin)] py-12 text-[var(--ink)] sm:py-16 md:py-20"
+      className="bg-[var(--page)] px-[var(--site-margin)] py-14 text-[var(--ink)] sm:py-20 md:py-24"
     >
       <div className="mx-auto grid max-w-none grid-cols-12 gap-[var(--gutter)]">
         <div className="col-span-12 lg:col-span-4">

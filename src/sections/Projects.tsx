@@ -412,8 +412,7 @@ function FeaturedSlideCard({
                 <video
                   ref={videoRef}
                   src={project.video}
-                  poster={project.image}
-                  preload="metadata"
+                  preload="auto"
                   autoPlay={!reduced}
                   loop
                   muted
@@ -1432,7 +1431,7 @@ export function Projects() {
     <section
       id="work"
       data-featured-work=""
-      className="relative scroll-mt-16 bg-[var(--page)] px-[var(--site-margin)] py-12 transition-colors duration-300 sm:py-16 md:py-24"
+      className="relative scroll-mt-16 bg-[var(--page)] px-[var(--site-margin)] py-14 transition-colors duration-300 sm:py-20 md:py-24"
     >
       {/* Header Row: Featured Work + minimal category filter */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 sm:mb-8 sm:gap-4">

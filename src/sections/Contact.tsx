@@ -489,7 +489,7 @@ export function Contact() {
       id="contact"
       ref={sectionRef}
       aria-label="Contact"
-      className="relative isolate scroll-mt-16 overflow-hidden bg-[var(--page)] text-[var(--ink)] transition-colors duration-300"
+      className="relative isolate scroll-mt-24 overflow-hidden bg-[var(--page)] text-[var(--ink)] transition-colors duration-300"
     >
       <style>{CSS}</style>
 
@@ -505,7 +505,7 @@ export function Contact() {
       />
 
       {/* ── 1. Intro ── */}
-      <div className="px-[var(--site-margin)] pb-12 pt-12 sm:pb-16 sm:pt-20">
+      <div className="px-[var(--site-margin)] pb-10 pt-14 sm:pb-12 sm:pt-20 md:pt-24">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--muted)]">
           <span className="flex items-center gap-2.5 text-[var(--ink)]">
             <span
@@ -590,12 +590,12 @@ export function Contact() {
       </div>
 
       {/* ── 2. Inquiry card ── */}
-      <div ref={anchorRef} className="px-[var(--site-margin)] pb-14 sm:pb-20">
+      <div ref={anchorRef} className="mx-auto max-w-[1440px] px-[var(--site-margin)] pb-14 sm:pb-20 md:pb-24">
         <div
           ref={cardRef}
           onPointerMove={handleCardMove}
           onPointerLeave={handleCardLeave}
-          className="relative overflow-hidden rounded-[20px] bg-[color-mix(in_oklab,var(--ink)_4%,transparent)] shadow-[inset_0_0_0_1px_var(--line)] will-change-transform"
+          className="relative overflow-hidden rounded-[22px] bg-[color-mix(in_oklab,var(--ink)_3.5%,transparent)] shadow-[inset_0_0_0_1px_var(--line),0_24px_60px_-28px_rgba(0,0,0,0.12)] will-change-transform"
         >
           {/* cursor spotlight */}
           <div
@@ -608,14 +608,14 @@ export function Contact() {
             }}
           />
 
-          <div className="relative grid grid-cols-12 gap-x-[var(--gutter)] gap-y-10 p-5 sm:p-8 md:p-12">
+          <div className="relative grid grid-cols-12 gap-y-10 p-6 sm:p-10 lg:gap-x-10 lg:p-12">
             {/* Info column */}
             <motion.div
               variants={containerVariants}
               initial={hiddenState}
               whileInView="show"
               viewport={{ once: true, amount: 0.25 }}
-              className="col-span-12 flex flex-col justify-between gap-8 lg:col-span-4"
+              className="col-span-12 flex flex-col justify-between gap-8 lg:col-span-4 lg:border-r lg:border-[var(--line)] lg:pr-10"
             >
               <div>
                 <motion.p
@@ -682,7 +682,7 @@ export function Contact() {
                       target={l.ext ? "_blank" : undefined}
                       rel="noopener noreferrer"
                       onClick={() => playClick()}
-                      className="group flex items-center justify-between py-3.5 font-display text-xl font-[580] tracking-tight text-[var(--ink)]"
+                      className="group -mx-2 flex items-center justify-between rounded-lg px-2 py-3.5 font-display text-xl font-[580] tracking-tight text-[var(--ink)] transition-colors duration-300 hover:bg-[color-mix(in_oklab,var(--ink)_4%,transparent)]"
                     >
                       <span className="transition-transform duration-500 group-hover:translate-x-1.5">
                         {l.label}
@@ -695,7 +695,7 @@ export function Contact() {
             </motion.div>
 
             {/* Form column */}
-            <div className="col-span-12 lg:col-span-8">
+            <div className="col-span-12 lg:col-span-8 lg:pl-2">
               <AnimatePresence mode="wait">
                 {phase === "success" ? (
                   <motion.div
@@ -784,6 +784,9 @@ export function Contact() {
                       className="flex items-center gap-3"
                       aria-hidden="true"
                     >
+                      <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--muted)]">
+                        Project Brief
+                      </span>
                       <div className="h-[3px] flex-1 overflow-hidden rounded-full bg-[var(--line)]">
                         <motion.div
                           className="h-full rounded-full bg-[var(--ink)]"
@@ -897,7 +900,7 @@ export function Contact() {
 
                     <motion.div
                       variants={itemVariants}
-                      className="flex flex-wrap items-center justify-between gap-4"
+                      className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--line)] pt-6"
                     >
                       <button
                         ref={submitMagnetic.ref}

@@ -15,8 +15,8 @@ const YUSH_LETTERS = ["Y", "U", "S", "H"] as const;
 const LETTERS_SEL = "#hero-a-glyph, .hero-yush-letter"; // A, Y, U, S, H in order
 const BASELINE_Y = 149; // letters sit on this line
 const FALL_DISTANCE = -200; // start height above the final spot (bigger = falls from higher)
-const FALL_TIME = 0.36; // how long one letter takes to fall
-const LETTER_STAGGER = 0.14; // gap between letters: Y → U → S → H
+const FALL_TIME = 0.26; // how long one letter takes to fall
+const LETTER_STAGGER = 0.08; // gap between letters: Y → U → S → H
 const SQUASH = 0.8; // how flat a letter gets when it hits the floor (1 = no squash)
 const SHAKE = 2; // wordmark shake (px) on every landing (0 = off)
 const WAVE_LIFT = 12; // how high letters jump when your mouse comes near (0 = off)
@@ -182,7 +182,7 @@ export function Hero() {
         t.set(el, { opacity: 1 })
           .to(el, { y: 0, scaleX: 0.9, scaleY: 1.18, duration: FALL_TIME, ease: "power2.in" })
           .to(el, { scaleX: 1.22, scaleY: SQUASH, duration: 0.09, ease: "power2.out" })
-          .to(el, { scaleX: 1, scaleY: 1, duration: 0.9, ease: "elastic.out(1, 0.45)" });
+          .to(el, { scaleX: 1, scaleY: 1, duration: 0.6, ease: "elastic.out(1, 0.5)" });
         if (wordmark && SHAKE > 0) {
           t.fromTo(
             wordmark,
@@ -203,7 +203,7 @@ export function Hero() {
         // 1) Asterisk drops from the top
         .to("#hero-aster-wrap", {
           y: 0,
-          duration: 0.45,
+          duration: 0.35,
           ease: "back.out(1)",
           force3D: true,
         })
@@ -217,12 +217,12 @@ export function Hero() {
         // 3) Asterisk sweeps across to the right
         .to(
           "#hero-aster-sweep",
-          { left: "83.2%", duration: 0.9, ease: "power3.inOut" },
+          { left: "83.2%", duration: 0.65, ease: "power3.inOut" },
           "-=0.1",
         )
         .to(
           "#hero-aster-svg",
-          { rotate: 180, duration: 0.9, ease: "power3.inOut", force3D: true },
+          { rotate: 180, duration: 0.65, ease: "power3.inOut", force3D: true },
           "<",
         )
         // 4) Y → U → S → H fall ONE BY ONE as the asterisk passes
@@ -231,7 +231,7 @@ export function Hero() {
         .to(
           wordmark,
           { scale: 2, duration: 0.55, ease: "power3.out", force3D: true },
-          "<+0.75",
+          "<+0.45",
         )
         .to(bigTitle, { opacity: 1, duration: 0.5, ease: "power2.out" }, ">-0.3")
         .to([restPage, introVideo], { opacity: 1, duration: 0.5, ease: "power2.out" }, "<+0.1");

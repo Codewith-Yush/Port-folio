@@ -170,7 +170,7 @@ export function Services() {
       id="services"
       ref={sectionRef}
       aria-label="Services"
-      className="relative scroll-mt-16 bg-[var(--page)] px-[var(--site-margin)] py-12 text-[var(--ink)] transition-colors duration-300 sm:scroll-mt-20 sm:py-16 md:py-20"
+      className="relative scroll-mt-16 bg-[var(--page)] px-[var(--site-margin)] py-14 text-[var(--ink)] transition-colors duration-300 sm:scroll-mt-20 sm:py-20 md:py-24"
     >
       {/* Eyebrow Heading matching Featured Work */}
       <h2 className="mb-6 font-display text-[clamp(1.625rem,1.1rem+1.2vw,2.25rem)] font-[580] leading-[1.15] tracking-[-0.02em] text-[var(--ink)] md:mb-8">
