@@ -177,7 +177,7 @@ function SwapCtaButton({
         setHovered(false);
         onMouseLeave(e);
       }}
-      className="group relative inline-flex items-center gap-2.5 rounded-[4px] bg-[var(--ink)] py-3 pl-4 pr-[21px] font-sans text-[clamp(1rem,0.96rem+0.18vw,1.25rem)] font-semibold leading-[1.25] text-[var(--surface)] transition-colors duration-200 hover:bg-[var(--muted)] will-change-transform"
+      className="group relative inline-flex w-full items-center justify-center gap-2.5 rounded-[4px] bg-[var(--ink)] py-3 pl-4 pr-[21px] font-sans text-[clamp(1rem,0.96rem+0.18vw,1.25rem)] font-semibold leading-[1.25] text-[var(--surface)] transition-colors duration-200 hover:bg-[var(--muted)] will-change-transform sm:w-auto"
     >
       <span
         aria-hidden="true"
@@ -417,7 +417,7 @@ export function Contact() {
       {/* ── 1. Closing CTA Band (exact jeppesen.dev centered write-on + noise trail) ── */}
       <div
         ref={ctaBandRef}
-        className="relative flex min-h-[82svh] w-full items-center justify-center overflow-hidden px-[var(--site-margin)] py-[var(--section-high)]"
+        className="relative flex min-h-[62svh] w-full items-center justify-center overflow-hidden px-[var(--site-margin)] py-14 sm:min-h-[82svh] sm:py-[var(--section-high)]"
       >
         <NoiseTrailCanvas containerRef={ctaBandRef} disabled={reducedMotion} />
 
@@ -476,7 +476,7 @@ export function Contact() {
               </h2>
             </div>
 
-            <div className="mt-10 flex flex-wrap items-center justify-center gap-4 md:mt-14">
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3 sm:mt-10 sm:gap-4 md:mt-14">
               <SwapCtaButton
                 label="Start a project"
                 onClick={handleJumpToForm}
@@ -489,7 +489,7 @@ export function Contact() {
                 type="button"
                 onClick={handleCopyEmail}
                 aria-live="polite"
-                className="inline-flex items-center gap-2 rounded-[4px] bg-[var(--page)] px-4 py-3 font-sans text-[clamp(1rem,0.96rem+0.18vw,1.25rem)] font-semibold leading-[1.25] text-[var(--ink)] shadow-[inset_0_0_0_1px_rgba(37,37,37,0.2)] transition-colors duration-200 hover:bg-[var(--surface)] dark:shadow-[inset_0_0_0_1px_rgba(242,237,228,0.22)]"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-[4px] bg-[var(--page)] px-4 py-3 font-sans text-[clamp(1rem,0.96rem+0.18vw,1.25rem)] font-semibold leading-[1.25] text-[var(--ink)] shadow-[inset_0_0_0_1px_rgba(37,37,37,0.2)] transition-colors duration-200 hover:bg-[var(--surface)] dark:shadow-[inset_0_0_0_1px_rgba(242,237,228,0.22)] sm:w-auto"
               >
                 {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
                 <span>{copied ? "Email copied" : CONTACT_EMAIL}</span>
@@ -502,7 +502,7 @@ export function Contact() {
       {/* ── 2. Minimal Architectural Inquiry Card ── */}
       <div
         ref={formPanelRef}
-        className="px-[var(--site-margin)] pb-[var(--section-high)]"
+        className="px-[var(--site-margin)] pb-14 sm:pb-[var(--section-high)]"
       >
         <motion.div
           initial={reducedMotion ? false : { opacity: 0, y: 24 }}

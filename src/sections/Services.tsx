@@ -29,7 +29,7 @@ function ServiceSchematic({ icon, reduced }: { icon: Service["icon"]; reduced: b
               initial={reduced ? false : { opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.35, delay: i * 0.07, ease: [0.16, 1, 0.3, 1] }}
-              className="flex items-center justify-between rounded-[2.5px] bg-[var(--surface)] px-2.5 py-1.5 font-mono text-[10px] font-medium text-[var(--ink)]"
+              className="flex items-center justify-between gap-1 rounded-[2.5px] bg-[var(--surface)] px-2 py-1.5 font-mono text-[9px] font-medium text-[var(--ink)] sm:gap-1.5 sm:px-2.5 sm:text-[10px]"
             >
               <span className="truncate">{node}</span>
               <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--ink)]" />
@@ -162,24 +162,24 @@ export function Services() {
       id="services"
       ref={sectionRef}
       aria-label="Services"
-      className="relative scroll-mt-16 bg-[var(--page)] px-[var(--site-margin)] pt-[var(--section-high)] pb-[var(--section-medium)] text-[var(--ink)] transition-colors duration-300 sm:scroll-mt-20"
+      className="relative scroll-mt-16 bg-[var(--page)] px-[var(--site-margin)] py-14 text-[var(--ink)] transition-colors duration-300 sm:scroll-mt-20 md:pt-[var(--section-high)] md:pb-[var(--section-medium)]"
     >
       {/* Eyebrow Heading matching Featured Work */}
-      <h2 className="mb-8 font-display text-[clamp(1.375rem,1.02rem+0.82vw,2.25rem)] font-[580] leading-[1.15] tracking-[-0.02em] text-[var(--ink)]">
+      <h2 className="mb-6 font-display text-[clamp(1.625rem,1.1rem+1.2vw,2.25rem)] font-[580] leading-[1.15] tracking-[-0.02em] text-[var(--ink)] md:mb-8">
         Services
       </h2>
 
-      {/* 12-Column Editorial Split */}
+      {/* 12-Column Editorial Split (preview on top on mobile so both preview & titles stay visible together) */}
       <div className="mx-auto grid max-w-none grid-cols-12 items-stretch gap-[var(--gutter)]">
-        {/* Left 7 Cols: Monumental Clash Grotesk Service List */}
+        {/* Left 7 Cols on Desktop / Below Preview on Mobile */}
         <ul
-          className="col-span-12 m-0 flex list-none flex-col justify-between p-0 md:col-span-7 md:min-h-[540px]"
+          className="order-2 col-span-12 m-0 flex list-none flex-col justify-between gap-1 p-0 md:order-1 md:col-span-7 md:min-h-[540px] md:gap-0"
           aria-label="Service offerings"
         >
           {services.map((service, idx) => {
             const isSelected = activeIdx === idx;
             return (
-              <li key={service.title} data-service-row="" className="py-2 md:py-3">
+              <li key={service.title} data-service-row="" className="py-1.5 md:py-3">
                 <button
                   type="button"
                   onClick={() => handleSelectService(idx)}
@@ -191,7 +191,7 @@ export function Services() {
                   }}
                   aria-pressed={isSelected}
                   className={cn(
-                    "group flex w-full items-baseline gap-4 text-left outline-none transition-[transform,color,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ink)]",
+                    "group flex w-full items-baseline gap-3 text-left outline-none transition-[transform,color,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ink)] md:gap-4",
                     isSelected
                       ? "translate-x-[6px] text-[var(--ink)] opacity-100"
                       : "translate-x-0 text-[var(--ink)] opacity-40 hover:translate-x-[4px] hover:opacity-75",
@@ -200,7 +200,7 @@ export function Services() {
                   <span className="font-mono text-xs tabular-nums text-[var(--muted)]">
                     0{idx + 1}
                   </span>
-                  <span className="font-display text-[clamp(2.25rem,1.35rem+4.4vw,5.75rem)] font-semibold leading-[0.95] tracking-[-0.03em]">
+                  <span className="font-display text-[clamp(1.9rem,1.2rem+4.2vw,5.75rem)] font-semibold leading-[0.98] tracking-[-0.03em] md:leading-[0.95]">
                     {service.title}
                   </span>
                 </button>
@@ -209,8 +209,8 @@ export function Services() {
           })}
         </ul>
 
-        {/* Right 5 Cols: Vertically Tracking Editorial Preview Panel */}
-        <div className="relative col-span-12 mt-6 min-w-0 md:col-span-5 md:mt-0 md:min-h-[540px]">
+        {/* Right 5 Cols on Desktop / Top Preview Card on Mobile */}
+        <div className="relative order-1 col-span-12 mb-3 min-w-0 md:order-2 md:col-span-5 md:mb-0 md:min-h-[540px]">
           <div
             ref={previewCardRef}
             className="w-full md:absolute md:left-0"

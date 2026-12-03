@@ -193,7 +193,7 @@ export function Hero() {
     <div
       id="hero"
       ref={wrapperRef}
-      className="relative z-10 min-h-[100svh] bg-[var(--page)] pt-28 text-[var(--ink)] transition-colors duration-300 sm:pt-40"
+      className="relative z-10 flex min-h-[100svh] flex-col justify-between bg-[var(--page)] pt-24 text-[var(--ink)] transition-colors duration-300 sm:block sm:pt-40"
     >
       {/* Hidden 12-column grid guide defining expanded showreel width (col 2..12) */}
       <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto grid max-w-none grid-cols-12 gap-[var(--gutter)] px-[var(--site-margin)]">
@@ -276,14 +276,11 @@ export function Hero() {
       </div>
 
       {/* ───────── Main Hero Content ───────── */}
-      <section
-        className="z-20 flex flex-col px-[var(--site-margin)] pt-4 pb-[24vw] md:pt-[2vh] sm:pb-[2.7vw] sm:pr-[2.7vw]"
-        style={{ minHeight: "calc(100svh - 100vw / 5.8 - 140px)" }}
-      >
+      <section className="z-20 flex flex-col px-[var(--site-margin)] pt-4 pb-6 md:pt-[2vh] sm:min-h-[calc(100svh-100vw/5.8-140px)] sm:pb-[2.7vw] sm:pr-[2.7vw]">
         <h1
           ref={bigTitleRef}
           id="big-title"
-          className="w-full pb-[2.5svh] font-display text-[clamp(1.625rem,1.1092rem+2.2006vw,3.75rem)] leading-[0.9] tracking-[-0.02em] text-[var(--ink)] sm:w-4/5"
+          className="w-full pb-4 font-display text-[clamp(2rem,1.35rem+3.1vw,3.75rem)] leading-[0.94] tracking-[-0.025em] text-[var(--ink)] sm:w-4/5 sm:pb-[2.5svh] sm:leading-[0.9] sm:tracking-[-0.02em]"
         >
           <span className="block font-[580]">I build digital systems.</span>
           <span className="block font-normal">
@@ -294,9 +291,9 @@ export function Hero() {
         <div
           ref={restPageRef}
           id="rest-page"
-          className="flex grow flex-col justify-between gap-8 sm:flex-row"
+          className="flex grow flex-col justify-between gap-6 sm:flex-row sm:gap-8"
         >
-          <p className="w-full max-w-[40rem] font-sans text-[clamp(1rem,0.96rem+0.18vw,1.25rem)] font-medium leading-[1.35] text-[var(--muted)] sm:w-4/12">
+          <p className="w-full max-w-[40rem] font-sans text-[clamp(1.02rem,0.96rem+0.2vw,1.25rem)] font-medium leading-[1.38] text-[var(--muted)] sm:w-4/12 sm:leading-[1.35]">
             Independent full-stack developer and data science student in New
             Delhi. I bring engineering, analytics and motion together to craft
             products that are effortless to understand, trust and choose.
@@ -304,13 +301,13 @@ export function Hero() {
         </div>
       </section>
 
-      {/* Bottom-right showreel container (direct child of #hero so position:absolute aligns to full 100vw x 100svh and expands over WriteOnText) */}
+      {/* Bottom-right showreel container (sits cleanly above AYUSH✳ on mobile, expands on scroll on desktop) */}
       <div
         ref={introVideoRef}
         id="intro-video"
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
-        className="intro-video relative z-30 mx-[var(--site-margin)] -mt-[14vw] mb-[22vw] h-auto rounded-[4px] border-[8px] border-[var(--page)] bg-[var(--surface)] sm:absolute sm:right-[2.7vw] sm:bottom-[calc(16vw+44px)] sm:mx-0 sm:mt-0 sm:mb-0 sm:w-[22%]"
+        className="intro-video relative z-30 mx-[var(--site-margin)] mt-auto mb-[22vw] h-auto rounded-[4px] border-[6px] border-[var(--page)] bg-[var(--surface)] sm:absolute sm:right-[2.7vw] sm:bottom-[calc(16vw+44px)] sm:mx-0 sm:mt-0 sm:mb-0 sm:w-[22%] sm:border-[8px]"
       >
         <Link
           to="/projects"
@@ -322,18 +319,35 @@ export function Hero() {
           <AnimatePresence initial={false} mode="sync">
             <motion.div
               key={activeProject.slug}
-              initial={reducedMotion ? { opacity: 1 } : { opacity: 0 }}
-              animate={{ opacity: 1 }}
+              initial={reducedMotion ? { opacity: 1 } : { opacity: 0, scale: 1.04 }}
+              animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+              transition={{
+                opacity: { duration: 0.45, ease: [0.22, 1, 0.36, 1] },
+                scale: { duration: 2.8, ease: "easeOut" },
+              }}
               className="absolute inset-0 h-full w-full"
             >
-              <img
-                src={activeProject.image}
-                alt={activeProject.title}
-                className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-                draggable={false}
-              />
+              {activeProject.video ? (
+                <video
+                  src={activeProject.video}
+                  poster={activeProject.image}
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  disablePictureInPicture
+                  aria-label={activeProject.title}
+                  className="h-full w-full object-cover object-center"
+                />
+              ) : (
+                <img
+                  src={activeProject.image}
+                  alt={activeProject.title}
+                  className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                  draggable={false}
+                />
+              )}
               {/* Subtle editorial project caption revealed on hover */}
               <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/55 via-black/15 to-transparent px-3 py-2 text-[11px] font-medium tracking-wide text-white opacity-0 transition-opacity duration-300 group-hover:opacity-100">
                 <span className="truncate font-sans">{activeProject.title}</span>

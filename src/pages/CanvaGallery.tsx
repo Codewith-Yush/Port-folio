@@ -613,7 +613,7 @@ function Lightbox({
                 </span>
               </div>
               <h2
-                style={{ fontFamily: "'Syne', sans-serif" }}
+                style={{ fontFamily: "'Clash Grotesk', sans-serif" }}
                 className="text-2xl sm:text-3xl font-extrabold uppercase tracking-tight text-[#111] dark:text-white"
               >
                 {item.label}
@@ -832,7 +832,7 @@ function GalleryCard({
               </span>
             </div>
             <h4
-              style={{ fontFamily: "'Syne', sans-serif" }}
+              style={{ fontFamily: "'Clash Grotesk', sans-serif" }}
               className="text-lg font-extrabold uppercase text-[#111] dark:text-white"
             >
               {item.label}
@@ -865,7 +865,7 @@ function GalleryCard({
                 {item.cat} · #{item.n}
               </p>
               <p
-                style={{ fontFamily: "'Syne', sans-serif" }}
+                style={{ fontFamily: "'Clash Grotesk', sans-serif" }}
                 className="text-xl font-extrabold uppercase text-[#111] dark:text-white leading-tight translate-y-3 group-hover:translate-y-0 transition-transform duration-300 delay-[40ms]"
               >
                 {item.label}
@@ -895,7 +895,7 @@ function GalleryCard({
                 {item.cat}
               </p>
               <p
-                style={{ fontFamily: "'Syne', sans-serif" }}
+                style={{ fontFamily: "'Clash Grotesk', sans-serif" }}
                 className="text-sm font-extrabold uppercase text-white leading-tight"
               >
                 {item.label}
@@ -928,7 +928,7 @@ function StatsBar() {
             <div className="absolute inset-0 bg-gradient-to-br from-[#10B981]/0 to-[#06B6D4]/0 group-hover:from-[#10B981]/5 group-hover:to-[#06B6D4]/5 transition-all duration-500" />
             <div className="relative z-10">
               <div
-                style={{ fontFamily: "'Syne', sans-serif" }}
+                style={{ fontFamily: "'Clash Grotesk', sans-serif" }}
                 className="text-3xl sm:text-4xl font-extrabold text-[#111] dark:text-white leading-none tracking-tight"
               >
                 <AnimatedCounter target={stat.value} suffix={stat.suffix} />
@@ -976,7 +976,7 @@ function PhilosophySection() {
               The Craft & Standard
             </span>
             <h3
-              style={{ fontFamily: "'Syne', sans-serif" }}
+              style={{ fontFamily: "'Clash Grotesk', sans-serif" }}
               className="mt-2 text-3xl sm:text-4xl font-extrabold uppercase text-[#111] dark:text-white tracking-tight"
             >
               Design Philosophy
@@ -998,7 +998,7 @@ function PhilosophySection() {
                 {pillar.num}
               </span>
               <h4
-                style={{ fontFamily: "'Syne', sans-serif" }}
+                style={{ fontFamily: "'Clash Grotesk', sans-serif" }}
                 className="mt-4 text-lg font-bold uppercase text-[#111] dark:text-white"
               >
                 {pillar.title}
@@ -1249,8 +1249,8 @@ export default function CanvaGallery() {
     <>
       {/* Dynamic styles & typography */}
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Syne:wght@400;600;700;800&display=swap');
-        .canva-page { font-family: 'Space Grotesk', sans-serif; min-height: 100vh; overflow-x: hidden; }
+        /* Unified with portfolio Author + Clash Grotesk typography */
+        .canva-page { font-family: 'Author', sans-serif; min-height: 100vh; overflow-x: hidden; }
         .masonry-layout { columns: 3; column-gap: 24px; }
         @media(max-width: 1024px) { .masonry-layout { columns: 2; } }
         @media(max-width: 640px)  { .masonry-layout { columns: 1; } }
@@ -1369,7 +1369,7 @@ export default function CanvaGallery() {
             <h1
               ref={heroTitleRef}
               style={{
-                fontFamily: "'Syne', sans-serif",
+                fontFamily: "'Clash Grotesk', sans-serif",
                 fontSize: "clamp(2.8rem, 9vw, 7.5rem)",
                 fontWeight: 800,
                 lineHeight: 0.92,
@@ -1415,7 +1415,7 @@ export default function CanvaGallery() {
             ref={marqueeRef}
             className="flex gap-10 whitespace-nowrap"
             style={{
-              fontFamily: "'Syne', sans-serif",
+              fontFamily: "'Clash Grotesk', sans-serif",
               fontSize: "1.15rem",
               fontWeight: 800,
               color: "#fff",
@@ -1582,7 +1582,7 @@ export default function CanvaGallery() {
             <div className="rounded-3xl border border-black/10 dark:border-white/10 bg-white/50 dark:bg-white/5 p-12 text-center backdrop-blur-xl">
               <span className="text-4xl">🔍</span>
               <h4
-                style={{ fontFamily: "'Syne', sans-serif" }}
+                style={{ fontFamily: "'Clash Grotesk', sans-serif" }}
                 className="mt-3 text-xl font-bold uppercase text-black dark:text-white"
               >
                 No Artworks Found
@@ -1669,7 +1669,7 @@ export default function CanvaGallery() {
                 Ready for high-impact creative?
               </span>
               <h3
-                style={{ fontFamily: "'Syne', sans-serif" }}
+                style={{ fontFamily: "'Clash Grotesk', sans-serif" }}
                 className="text-3xl sm:text-5xl font-extrabold uppercase text-[#111] dark:text-white leading-tight tracking-tight"
               >
                 Let's Build Your Visuals

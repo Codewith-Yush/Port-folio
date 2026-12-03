@@ -5,6 +5,7 @@ export type Project = {
   stack: string[];
   description: string;
   image: string;
+  video?: string;
   role: string;
   year: string;
   impact: string;
@@ -75,6 +76,7 @@ export const projects: Project[] = [
     description:
       "A modern AI-powered content platform designed for digital creators, brands, and multimedia storytelling with instant generation workflows.",
     image: "/images/projects/ai-creator.webp",
+    video: "/videos/ai-creator.mp4",
     role: "Frontend Development & UI Design",
     year: "2026",
     impact:
@@ -100,6 +102,7 @@ export const projects: Project[] = [
     description:
       "An end-to-end business intelligence engine integrating machine learning predictive models with interactive Power BI analytical dashboards for automated trend forecasting.",
     image: "/images/projects/web.webp",
+    video: "/videos/pulse-analytics.mp4",
     role: "Data Engineering & Full Stack Development",
     year: "2026",
     impact:
@@ -125,6 +128,7 @@ export const projects: Project[] = [
     description:
       "A curated exhibition of high-impact visual design systems, brand identities, social campaign kits, and editorial print layouts.",
     image: "/images/projects/design1.webp",
+    video: "/videos/canva-showcase.mp4",
     role: "Creative Direction & Visual Systems",
     year: "2026",
     impact:

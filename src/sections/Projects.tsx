@@ -44,7 +44,7 @@ const FILTERS: { key: FilterCategory; label: string }[] = [
   { key: "all", label: "All" },
   { key: "web", label: "Web" },
   { key: "data", label: "Data & ML" },
-  { key: "design", label: "Brand & Design" },
+  { key: "design", label: "Design" },
 ];
 
 const CATEGORY_LABEL: Record<Category, string> = {
@@ -226,7 +226,7 @@ function ProofStrip({
   return (
     <div
       data-paused={paused ? "true" : "false"}
-      className="proof-strip-root mt-auto min-w-0 overflow-hidden pt-8"
+      className="proof-strip-root mt-auto min-w-0 overflow-hidden pt-5 sm:pt-8"
     >
       <ul
         className={cn(
@@ -342,6 +342,7 @@ function FeaturedSlideCard({
           ref={mediaRef}
           role="button"
           tabIndex={isHiddenSlide ? -1 : 0}
+          data-cursor="hide"
           onClick={() => {
             if (isDragClick()) return;
             onOpen(index);
@@ -371,13 +372,24 @@ function FeaturedSlideCard({
             className="pointer-events-none absolute inset-0 bg-black opacity-50"
           />
 
-          {/* Foreground floating showcase card (75% width & height) */}
+          {/* Foreground floating showcase card (larger on mobile for readability, 75% on md+) */}
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
             <div
               ref={foregroundRef}
-              className="flex h-3/4 w-3/4 items-center justify-center overflow-hidden rounded-[4px] border border-white/15 bg-[#121214] shadow-[0_24px_60px_-14px_rgba(0,0,0,0.6)] will-change-transform"
+              className="flex h-[84%] w-[88%] items-center justify-center overflow-hidden rounded-[4px] border border-white/15 bg-[#121214] shadow-[0_24px_60px_-14px_rgba(0,0,0,0.6)] will-change-transform md:h-3/4 md:w-3/4"
             >
-              {project.slug === "pulse-analytics" ? (
+              {project.video ? (
+                <video
+                  src={project.video}
+                  poster={project.image}
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  disablePictureInPicture
+                  className="h-full w-full object-cover object-center"
+                />
+              ) : project.slug === "pulse-analytics" ? (
                 <LiveAnalyticsPreview />
               ) : (
                 <ProjectPicture
@@ -394,8 +406,8 @@ function FeaturedSlideCard({
         {/* Right: Editorial Details + Proof Strip */}
         <div className="col-span-12 flex min-w-0 flex-col pt-3 md:col-span-5 md:pt-0">
           {/* Header Row: Title + Live site button */}
-          <div className="mb-5 flex items-start justify-between gap-4 md:mb-8">
-            <h3 className="min-w-0 font-sans text-[clamp(1.25rem,1.02rem+0.82vw,2.15rem)] font-semibold uppercase leading-[1.12] tracking-[-0.01em] text-[var(--ink)]">
+          <div className="mb-4 flex items-start justify-between gap-3 md:mb-8">
+            <h3 className="min-w-0 font-sans text-[clamp(1.375rem,1.08rem+1.1vw,2.15rem)] font-semibold uppercase leading-[1.12] tracking-[-0.01em] text-[var(--ink)]">
               {project.title}
             </h3>
 
@@ -739,6 +751,7 @@ function FeaturedWorkSlider({
       <div
         ref={viewportRef}
         data-viewport=""
+        data-cursor="hide"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={(e) => endDrag(e, false)}
@@ -1304,18 +1317,18 @@ export function Projects() {
     <section
       id="work"
       data-featured-work=""
-      className="relative scroll-mt-16 bg-[var(--page)] px-[var(--site-margin)] py-[var(--section-high)] transition-colors duration-300"
+      className="relative scroll-mt-16 bg-[var(--page)] px-[var(--site-margin)] py-14 transition-colors duration-300 sm:py-[var(--section-high)]"
     >
       {/* Header Row: Featured Work + minimal category filter */}
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <h2 className="font-display text-[clamp(1.375rem,1.02rem+0.82vw,2.25rem)] font-[580] leading-[1.15] tracking-[-0.02em] text-[var(--ink)]">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 sm:mb-8 sm:gap-4">
+        <h2 className="font-display text-[clamp(1.625rem,1.1rem+1.2vw,2.25rem)] font-[580] leading-[1.15] tracking-[-0.02em] text-[var(--ink)]">
           Featured Work
         </h2>
 
         <div
           role="group"
           aria-label="Filter projects"
-          className="inline-flex max-w-full items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex max-w-full flex-wrap items-center gap-1"
         >
           {FILTERS.map(({ key, label }) => {
             const on = filter === key;
@@ -1326,7 +1339,7 @@ export function Projects() {
                 aria-pressed={on}
                 onClick={() => changeFilter(key)}
                 className={cn(
-                  "relative shrink-0 rounded-[2.5px] px-3 py-1.5 font-sans text-sm font-semibold leading-[1.25] transition-colors duration-200",
+                  "relative shrink-0 rounded-[2.5px] px-2.5 py-1.5 font-sans text-xs font-semibold leading-[1.25] transition-colors duration-200 sm:px-3 sm:text-sm",
                   on
                     ? "bg-[var(--ink)] text-[var(--page)]"
                     : "bg-transparent text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--ink)]",

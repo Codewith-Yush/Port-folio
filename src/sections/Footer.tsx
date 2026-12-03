@@ -148,13 +148,13 @@ export function Footer() {
   return (
     <footer
       ref={footerRef}
-      className="relative z-[1] flex min-h-[60vh] w-full flex-col justify-between overflow-hidden bg-[#252525] text-[#f2ede4] sm:h-[80vh]"
+      className="relative z-[1] flex min-h-[54svh] w-full flex-col justify-between overflow-hidden bg-[#252525] text-[#f2ede4] dark:border-t dark:border-[var(--line)] dark:bg-[#161619] sm:h-[80vh]"
       aria-label="Site Footer"
     >
       {/* ── 1. Top Row: Minimal Navigation Links + Back-to-Top Arrow ── */}
-      <div className="footer-reveal flex w-full flex-row items-start justify-between p-[var(--site-margin)]">
+      <div className="footer-reveal flex w-full flex-row items-start justify-between gap-4 p-[var(--site-margin)]">
         <nav aria-label="Footer navigation" className="font-display text-[clamp(1rem,0.96rem+0.18vw,1.25rem)] font-[580] leading-[1.15] text-[#f2ede4]">
-          <ul className="flex flex-col gap-1 sm:flex-row sm:gap-12 lg:gap-16">
+          <ul className="flex flex-row flex-wrap gap-x-5 gap-y-2 sm:gap-12 lg:gap-16">
             {TOP_LINKS.map((item) => (
               <li key={item.label}>
                 {item.external ? (
@@ -269,9 +269,9 @@ export function Footer() {
         {/* Monumental Edge-to-Edge Wordmark: AYUSH✳ (mirrors Hero in #f2ede4) */}
         <div
           aria-hidden="true"
-          className="footer-wordmark-wrap relative mt-2 w-full select-none overflow-hidden px-0 pt-2 will-change-transform"
+          className="footer-wordmark-wrap relative mt-4 w-full select-none overflow-hidden px-0 pt-2 will-change-transform sm:mt-2"
         >
-          <div className="relative aspect-[6.67/1] w-full">
+          <div className="relative aspect-[5.2/1] w-full sm:aspect-[6.67/1]">
             {/* A */}
             <svg
               viewBox="0 0 135 150"

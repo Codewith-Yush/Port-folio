@@ -2,8 +2,11 @@ import { lazy, Suspense } from "react";
 import { Header } from "./components/Header";
 import { WriteOnText } from "./components/WriteOnText";
 import { Hero } from "./sections/Hero";
+import { ProofBand } from "./sections/ProofBand";
 import { Projects } from "./sections/Projects";
 import { Services } from "./sections/Services";
+import { IsotypeAbout } from "./sections/IsotypeAbout";
+import { FaqSection } from "./sections/FaqSection";
 import { Contact } from "./sections/Contact";
 import { Footer } from "./sections/Footer";
 
@@ -20,8 +23,11 @@ export default function App() {
         <WriteOnText
           text="The gap between how good your product is and how good it looks is costing you attention."
         />
+        <ProofBand />
         <Projects />
         <Services />
+        <IsotypeAbout />
+        <FaqSection />
         <Contact />
       </main>
       <Footer />

@@ -42,6 +42,8 @@
   --inverse: #f2ede4;
   --shadow-rgb: 37 37 37;
   --cursor-ring: rgba(37, 37, 37, 0.4);
+  --carved-shadow: rgba(24, 23, 21, 0.22);
+  --carved-highlight: rgba(255, 255, 255, 0.72);
 }
 
 .dark {
@@ -74,6 +76,8 @@
   --inverse: #0e0e10;
   --shadow-rgb: 0 0 0;
   --cursor-ring: rgba(242, 237, 228, 0.5);
+  --carved-shadow: rgba(0, 0, 0, 0.65);
+  --carved-highlight: rgba(242, 237, 228, 0.14);
 }
 
 @keyframes grainShift {
