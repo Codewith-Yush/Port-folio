@@ -167,6 +167,19 @@ export default function ProjectDetail() {
           >
             {project.slug === "pulse-analytics" ? (
               <LiveAnalyticsPreview />
+            ) : project.video ? (
+              <video
+                src={project.video}
+                poster={project.image}
+                preload="metadata"
+                autoPlay={!reduced}
+                loop
+                muted
+                playsInline
+                controls={reduced}
+                aria-label={`${project.title} project video`}
+                className="h-full w-full object-cover object-center"
+              />
             ) : (
               <img
                 src={project.image}

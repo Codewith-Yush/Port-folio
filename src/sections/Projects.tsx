@@ -412,12 +412,14 @@ function FeaturedSlideCard({
                 <video
                   ref={videoRef}
                   src={project.video}
+                  poster={project.image}
                   preload="auto"
                   autoPlay={!reduced}
                   loop
                   muted
                   playsInline
                   disablePictureInPicture
+                  controls={reduced}
                   className="h-full w-full bg-[#121214] object-cover object-center"
                 />
               ) : hasVideo ? (
@@ -1206,12 +1208,27 @@ function CaseStudy({
             </div>
 
             <div className="mt-10 aspect-[16/9] overflow-hidden rounded-[4px] border border-[var(--line)] bg-neutral-950">
-              <ProjectPicture
-                src={project.image}
-                alt={project.title}
-                eager
-                className="h-full w-full object-cover object-top"
-              />
+              {project.video ? (
+                <video
+                  src={project.video}
+                  poster={project.image}
+                  preload="metadata"
+                  autoPlay={!reduced}
+                  loop
+                  muted
+                  playsInline
+                  controls={reduced}
+                  aria-label={`${project.title} project video`}
+                  className="h-full w-full object-cover object-top"
+                />
+              ) : (
+                <ProjectPicture
+                  src={project.image}
+                  alt={project.title}
+                  eager
+                  className="h-full w-full object-cover object-top"
+                />
+              )}
             </div>
 
             {project.metrics.length > 0 && (

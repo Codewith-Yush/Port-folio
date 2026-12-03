@@ -13,6 +13,17 @@ gsap.registerPlugin(ScrollTrigger, useGSAP);
 /* ---------- Letter animation settings (change these to tune the feel) ---------- */
 const YUSH_LETTERS = ["Y", "U", "S", "H"] as const;
 const LETTERS_SEL = "#hero-a-glyph, .hero-yush-letter"; // A, Y, U, S, H in order
+const HERO_PROJECT_ORDER = [
+  "canva-design-showcase",
+  "ai-creator-hub",
+  "house-of-crave",
+  "pulse-analytics",
+] as const;
+const HERO_PROJECTS = HERO_PROJECT_ORDER.map((slug) => {
+  const project = projects.find((item) => item.slug === slug);
+  if (!project) throw new Error(`Hero project "${slug}" was not found`);
+  return project;
+});
 const BASELINE_Y = 149; // letters sit on this line
 const FALL_DISTANCE = -200; // start height above the final spot (bigger = falls from higher)
 const FALL_TIME = 0.26; // how long one letter takes to fall
@@ -111,15 +122,14 @@ export function Hero() {
 
   /* ---------- Smooth editorial showreel cycling through featured projects ---------- */
   useEffect(() => {
-    if (reducedMotion || paused || !isPlaybackActive || projects.length <= 1) return;
-    const ms = projects[activeIdx]?.video ? 5200 : 3200;
+    if (reducedMotion || paused || !isPlaybackActive || HERO_PROJECTS.length <= 1) return;
     const id = window.setTimeout(() => {
-      setActiveIdx((prev) => (prev + 1) % projects.length);
-    }, ms);
+      setActiveIdx((prev) => (prev + 1) % HERO_PROJECTS.length);
+    }, 4000);
     return () => window.clearTimeout(id);
   }, [reducedMotion, paused, isPlaybackActive, activeIdx]);
 
-  const activeProject = projects[activeIdx] ?? projects[0];
+  const activeProject = HERO_PROJECTS[activeIdx];
 
   /* ---------- Sync video play/pause with viewport & tab visibility ---------- */
   useEffect(() => {
@@ -512,7 +522,7 @@ export function Hero() {
                 <span className="truncate font-sans">{activeProject.title}</span>
                 <span className="font-mono text-[10px] opacity-80">
                   {String(activeIdx + 1).padStart(2, "0")}/
-                  {String(projects.length).padStart(2, "0")}
+                  {String(HERO_PROJECTS.length).padStart(2, "0")}
                 </span>
               </div>
             </motion.div>
