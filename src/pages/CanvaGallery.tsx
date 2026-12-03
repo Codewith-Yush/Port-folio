@@ -4,6 +4,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { ThemeToggle } from "../components/ThemeToggle";
+import { usePageMeta } from "../hooks/usePageMeta";
 import { scrollToSection } from "../utils/scrollToSection";
 
 import {
@@ -332,6 +333,8 @@ function Lightbox({
   isFavorite: boolean;
   onToggleFavorite: () => void;
 }) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
@@ -339,6 +342,34 @@ function Lightbox({
   const [zoomLevel, setZoomLevel] = useState<1 | 1.5 | 2>(1);
   const [copiedShare, setCopiedShare] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+
+  /* Focus management & trap for Lightbox dialog */
+  useEffect(() => {
+    const prevFocus = document.activeElement as HTMLElement | null;
+    const raf = requestAnimationFrame(() => closeBtnRef.current?.focus({ preventScroll: true }));
+    const onTab = (e: KeyboardEvent) => {
+      if (e.key !== "Tab" || !dialogRef.current) return;
+      const focusables = dialogRef.current.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      );
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener("keydown", onTab);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("keydown", onTab);
+      prevFocus?.focus?.({ preventScroll: true });
+    };
+  }, []);
 
   /* Mount entrance animation */
   useGSAP(
@@ -440,13 +471,23 @@ function Lightbox({
         /* User canceled share */
       }
     }
-    navigator.clipboard.writeText(window.location.href);
-    setCopiedShare(true);
-    setTimeout(() => setCopiedShare(false), 2000);
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopiedShare(true);
+      setTimeout(() => setCopiedShare(false), 2000);
+    } catch {
+      /* Clipboard unavailable */
+    }
   };
 
   return (
-    <div className="fixed inset-0 z-[1000] flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+    <div
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${item.label} artwork preview`}
+      className="fixed inset-0 z-[1000] flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+    >
       {/* Backdrop */}
       <div
         ref={backdropRef}
@@ -472,7 +513,8 @@ function Lightbox({
             type="button"
             onClick={toggleZoom}
             title="Toggle Zoom (Z)"
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-black/10 dark:border-white/10 bg-white/80 dark:bg-[#121217]/90 text-sm font-bold text-black/80 dark:text-white/80 backdrop-blur-xl shadow-lg transition hover:bg-[#10B981] hover:text-white hover:scale-105"
+            aria-label="Toggle Zoom"
+            className="flex h-10 whitespace-nowrap items-center justify-center rounded-full border border-black/10 dark:border-white/10 bg-white/80 dark:bg-[#121217]/90 px-3.5 text-xs font-bold text-black/80 dark:text-white/80 backdrop-blur-xl shadow-lg transition hover:bg-[#10B981] hover:text-white hover:scale-105"
           >
             {zoomLevel === 1 ? "🔍 1x" : zoomLevel === 1.5 ? "🔍 1.5x" : "🔍 2x"}
           </button>
@@ -482,6 +524,7 @@ function Lightbox({
             type="button"
             onClick={toggleFullscreen}
             title="Toggle Fullscreen (F)"
+            aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
             className="flex h-10 w-10 items-center justify-center rounded-full border border-black/10 dark:border-white/10 bg-white/80 dark:bg-[#121217]/90 text-sm font-bold text-black/80 dark:text-white/80 backdrop-blur-xl shadow-lg transition hover:bg-[#10B981] hover:text-white hover:scale-105"
           >
             {isFullscreen ? "↙" : "⛶"}
@@ -495,6 +538,8 @@ function Lightbox({
               onToggleFavorite();
             }}
             title={isFavorite ? "Remove from Favorites" : "Save to Favorites"}
+            aria-label={isFavorite ? "Remove from Favorites" : "Save to Favorites"}
+            aria-pressed={isFavorite}
             className={`flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur-xl shadow-lg transition hover:scale-110 ${isFavorite
                 ? "border-red-500/40 bg-red-500/20 text-red-500"
                 : "border-black/10 dark:border-white/10 bg-white/80 dark:bg-[#121217]/90 text-black/70 dark:text-white/70 hover:text-red-500"
@@ -508,6 +553,7 @@ function Lightbox({
             type="button"
             onClick={handleShare}
             title="Share artwork"
+            aria-label="Share artwork"
             className="flex h-10 px-3.5 items-center justify-center gap-1.5 rounded-full border border-black/10 dark:border-white/10 bg-white/80 dark:bg-[#121217]/90 text-xs font-bold uppercase tracking-wider text-black/80 dark:text-white/80 backdrop-blur-xl shadow-lg transition hover:bg-[#10B981] hover:text-white hover:scale-105"
           >
             <span>↗</span>
@@ -516,8 +562,10 @@ function Lightbox({
 
           {/* Close Button */}
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={handleClose}
+            aria-label="Close lightbox"
             className="flex h-10 w-10 items-center justify-center rounded-full border border-black/10 dark:border-white/10 bg-white/90 dark:bg-[#121217]/90 text-sm font-bold text-black dark:text-white backdrop-blur-xl shadow-lg transition hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black hover:scale-105"
           >
             ✕
@@ -763,12 +811,11 @@ function GalleryCard({
   return (
     <div
       ref={cardRef}
-      onClick={handleCardClick}
       onMouseMove={handleMouseMove}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
       data-cursor-text="View"
-      className={`gallery-card group relative cursor-pointer ${viewMode === "masonry" ? "mb-6 break-inside-avoid" : ""
+      className={`gallery-card group relative ${viewMode === "masonry" ? "mb-6 break-inside-avoid" : ""
         }`}
       style={{
         opacity: 0,
@@ -783,7 +830,7 @@ function GalleryCard({
           className="pointer-events-none absolute inset-0 z-20 opacity-0 transition-opacity duration-300"
         />
 
-        {/* Favorite Heart Button */}
+        {/* Favorite Heart Button (sibling, never nested inside clickable card button) */}
         <button
           type="button"
           onClick={(e) => {
@@ -791,14 +838,21 @@ function GalleryCard({
             onToggleFavorite(e);
           }}
           aria-label={isFavorite ? "Unsave artwork" : "Save artwork"}
+          aria-pressed={isFavorite}
           className={`absolute top-3.5 right-3.5 z-30 flex h-9 w-9 items-center justify-center rounded-full border backdrop-blur-xl shadow-md transition-all duration-300 hover:scale-115 active:scale-95 ${isFavorite
               ? "border-red-500/40 bg-red-500/20 text-red-500 opacity-100"
-              : "border-black/10 dark:border-white/10 bg-white/70 dark:bg-black/60 text-black/60 dark:text-white/60 opacity-0 group-hover:opacity-100"
+              : "border-black/10 dark:border-white/10 bg-white/70 dark:bg-black/60 text-black/60 dark:text-white/60 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
             }`}
         >
           {isFavorite ? "❤️" : "🤍"}
         </button>
 
+        <button
+          type="button"
+          onClick={handleCardClick}
+          aria-label={`Inspect ${item.label}: ${item.subtitle}`}
+          className="block w-full cursor-pointer text-left focus-visible:outline-none"
+        >
         {/* Artwork Image */}
         <div
           className={`relative overflow-hidden bg-black/5 dark:bg-white/5 ${viewMode === "grid" ? "aspect-[4/5]" : ""
@@ -890,8 +944,8 @@ function GalleryCard({
             </div>
 
             {/* Mobile always visible minimal label */}
-            <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/80 to-transparent sm:hidden pointer-events-none">
-              <p className="text-[0.6rem] font-mono font-bold uppercase tracking-widest text-[var(--ink)]">
+            <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/85 via-black/45 to-transparent sm:hidden pointer-events-none">
+              <p className="text-[0.6rem] font-mono font-bold uppercase tracking-widest text-emerald-300">
                 {item.cat}
               </p>
               <p
@@ -903,6 +957,7 @@ function GalleryCard({
             </div>
           </>
         )}
+        </button>
       </div>
     </div>
   );
@@ -1016,6 +1071,13 @@ function PhilosophySection() {
 
 /* ─── Main CanvaGallery Page Component ──────────────────────────────── */
 export default function CanvaGallery() {
+  usePageMeta({
+    title: "Canva Design Gallery | Ayush",
+    description:
+      "Curated exhibition of brand identities, social campaign systems, editorial print layouts, and motion graphics designed by Ayush.",
+    canonicalPath: "/canva-gallery",
+  });
+
   const [activeCat, setActiveCat] = useState<Cat>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [viewMode, setViewMode] = useState<ViewMode>("masonry");
@@ -1331,10 +1393,12 @@ export default function CanvaGallery() {
                 type="button"
                 data-sound-toggle="true"
                 onClick={handleToggleSound}
+                aria-label={soundEnabled ? "Mute sound effects" : "Enable sound effects"}
+                aria-pressed={soundEnabled}
                 title={`Sound effects: ${soundEnabled ? "Enabled" : "Muted"}`}
                 className={`flex h-9 px-3 items-center justify-center gap-1.5 rounded-full border text-[11px] font-mono font-bold backdrop-blur-md transition-all active:scale-95 ${soundEnabled
-                    ? "border-[var(--ink)]/40 bg-[var(--ink)]/10 text-[var(--ink)] dark:text-[var(--ink)]"
-                    : "border-black/10 dark:border-white/10 bg-transparent text-black/50 dark:text-white/50 hover:text-black dark:hover:text-white"
+                    ? "border-black/25 bg-black/[0.06] text-black dark:border-white/25 dark:bg-white/10 dark:text-white"
+                    : "border-black/15 dark:border-white/15 bg-white/70 dark:bg-transparent text-black/70 dark:text-white/60 hover:text-black dark:hover:text-white"
                   }`}
               >
                 <span>{soundEnabled ? "🔊" : "🔇"}</span>
@@ -1355,14 +1419,17 @@ export default function CanvaGallery() {
         </nav>
 
         {/* ── Hero Header ── */}
-        <div className="relative z-10 max-w-[1400px] mx-auto px-[5%] pt-[140px] pb-6 text-center">
-          {/* Eyebrow Pill */}
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-black/10 dark:border-white/15 bg-black/[0.03] dark:bg-white/[0.04] px-5 py-1.5 text-[10px] font-bold uppercase tracking-[0.25em] text-[var(--ink)] backdrop-blur-md">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--ink)] opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--ink)] shadow-[0_0_8px_var(--ink)]" />
-            </span>
-            <span>Award-Winning Canva Visuals</span>
+        <main>
+        <div className="relative z-10 max-w-[1400px] mx-auto px-[5%] pt-[128px] sm:pt-[140px] pb-6 text-center">
+          {/* Eyebrow Pill (centered cleanly above H1) */}
+          <div className="mb-5 flex justify-center">
+            <div className="inline-flex items-center gap-2 rounded-full border border-black/10 dark:border-white/15 bg-black/[0.03] dark:bg-white/[0.04] px-5 py-1.5 text-[10px] font-bold uppercase tracking-[0.25em] text-[var(--ink)] backdrop-blur-md">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--ink)] opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--ink)] shadow-[0_0_8px_var(--ink)]" />
+              </span>
+              <span>My Canva Visuals</span>
+            </div>
           </div>
 
           <div className="overflow-hidden inline-block pb-2">
@@ -1698,6 +1765,7 @@ export default function CanvaGallery() {
             </div>
           </div>
         </div>
+        </main>
 
         {/* ── Floating Action Navigation Bar (Scroll-to-top & Quick Inquire) ── */}
         <div

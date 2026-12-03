@@ -138,10 +138,14 @@ export function Services() {
     const card = previewCardRef.current;
     if (!card) return;
 
-    const mm = gsap.matchMedia();
-    mm.add("(min-width: 768px)", () => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    const syncPosition = (instant: boolean) => {
+      if (!mq.matches) {
+        gsap.set(card, { clearProps: "top,yPercent" });
+        return;
+      }
       const pct = services.length > 1 ? (activeIdx / (services.length - 1)) * 100 : 0;
-      if (reducedMotion) {
+      if (reducedMotion || instant) {
         gsap.set(card, { top: `${pct}%`, yPercent: -pct });
       } else {
         gsap.to(card, {
@@ -150,11 +154,15 @@ export function Services() {
           duration: 0.55,
           ease: "power3.out",
           force3D: true,
+          overwrite: "auto",
         });
       }
-    });
+    };
 
-    return () => mm.revert();
+    syncPosition(false);
+    const onChange = () => syncPosition(true);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
   }, [activeIdx, reducedMotion]);
 
   return (
@@ -162,7 +170,7 @@ export function Services() {
       id="services"
       ref={sectionRef}
       aria-label="Services"
-      className="relative scroll-mt-16 bg-[var(--page)] px-[var(--site-margin)] py-14 text-[var(--ink)] transition-colors duration-300 sm:scroll-mt-20 md:pt-[var(--section-high)] md:pb-[var(--section-medium)]"
+      className="relative scroll-mt-16 bg-[var(--page)] px-[var(--site-margin)] py-12 text-[var(--ink)] transition-colors duration-300 sm:scroll-mt-20 sm:py-16 md:py-20"
     >
       {/* Eyebrow Heading matching Featured Work */}
       <h2 className="mb-6 font-display text-[clamp(1.625rem,1.1rem+1.2vw,2.25rem)] font-[580] leading-[1.15] tracking-[-0.02em] text-[var(--ink)] md:mb-8">

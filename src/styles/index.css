@@ -80,15 +80,6 @@
   --carved-highlight: rgba(242, 237, 228, 0.14);
 }
 
-@keyframes grainShift {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  17% { transform: translate3d(-5%, -10%, 0); }
-  33% { transform: translate3d(3%, -15%, 0); }
-  50% { transform: translate3d(12%, 9%, 0); }
-  67% { transform: translate3d(9%, 4%, 0); }
-  83% { transform: translate3d(-1%, 7%, 0); }
-}
-
 .jeppesen-grain {
   position: fixed;
   inset: 0;
@@ -101,13 +92,9 @@
 .jeppesen-grain::before {
   content: "";
   position: absolute;
-  inset: -50%;
-  width: 200%;
-  height: 200%;
+  inset: 0;
   opacity: 0.048;
   mix-blend-mode: multiply;
-  will-change: transform;
-  animation: grainShift 1.2s steps(6) infinite;
   background-repeat: repeat;
   background-size: 200px 200px;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -182,7 +169,6 @@ html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
-
 
 body {
   margin: 0;
@@ -277,37 +263,7 @@ textarea {
   }
 }
 
-@keyframes marqueeScroll {
-  0% {
-    transform: translate3d(0, 0, 0);
-  }
-
-  100% {
-    transform: translate3d(-50%, 0, 0);
-  }
-}
-
-.footer-marquee-track {
-  display: flex;
-  width: max-content;
-  animation: marqueeScroll 36s linear infinite;
-  will-change: transform;
-}
-
-.footer-marquee-track:hover {
-  animation-play-state: paused;
-}
-
-/* ── Enhanced Showcase Item Hover ── */
-.showcase-item [data-media] {
-  transition: transform 0.3s ease-out;
-}
-
-.showcase-item:hover [data-media] {
-  transform: translateY(-2px);
-}
-
-/* ── Gallery Card Subtle Border on Hover ── */
+/* ── Gallery Card Subtle Border on Hover (CanvaGallery) ── */
 .gallery-card .group::before {
   content: '';
   position: absolute;
@@ -323,38 +279,12 @@ textarea {
   opacity: 0.25;
 }
 
-/* ── Refined Dashboard Panel Hover ── */
-.dashboard-panel {
-  transition: transform 0.3s ease-out, box-shadow 0.3s ease, border-color 0.3s ease;
-}
-
-.dashboard-panel:hover {
-  transform: translateY(-2px);
-}
-
 /* Global GPU Fillrate Optimization */
-.blur-\[120px\],
-.blur-\[130px\],
-.blur-\[140px\],
-.blur-\[150px\] {
-  filter: blur(24px) !important;
-  opacity: 0.2 !important;
-}
-
 .backdrop-blur-3xl,
 .backdrop-blur-2xl,
 .backdrop-blur-xl {
   backdrop-filter: blur(8px) !important;
   -webkit-backdrop-filter: blur(8px) !important;
-}
-
-/* GPU Hardware compositing strictly for leaf cards — NEVER on root containers */
-.showcase-item,
-.dashboard-panel,
-.skills-card-reveal {
-  transform: translate3d(0, 0, 0);
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
 }
 
 /* Below-the-fold rendering optimization: Skips offscreen layout computation until scrolled near */
@@ -363,9 +293,8 @@ footer {
   contain-intrinsic-size: auto 600px;
 }
 
-/* ── Architectural Minimalist Buttons & Controls ── */
+/* ── Architectural Minimalist Buttons (Resume & CanvaGallery) ── */
 .btn-neo-base {
-  
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
@@ -411,23 +340,6 @@ footer {
   box-shadow: 0 0 24px rgba(179, 156, 255, 0.35);
 }
 
-.spotlight-surface {
-  position: relative;
-}
-.spotlight-surface::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  border-radius: inherit;
-  opacity: 0;
-  transition: opacity 0.35s ease;
-  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), var(--coral-soft), transparent 65%);
-}
-.spotlight-surface:hover::before {
-  opacity: 1;
-}
-
 .btn-neo-secondary {
   background: var(--surface);
   color: var(--ink);
@@ -452,121 +364,7 @@ footer {
   color: #FFFFFF;
 }
 
-/* Icon Pod inside buttons */
-.btn-icon-pod {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 9999px;
-  transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease;
-}
-
-.btn-neo-base:hover .btn-icon-pod-arrow {
-  transform: translate(2px, -2px);
-}
-
-.btn-neo-base:hover .btn-icon-pod-down {
-  transform: translateY(2px);
-}
-
-.btn-neo-base:hover .btn-icon-pod-right {
-  transform: translateX(2px);
-}
-
-/* Tactile Control Squircle for Theme/Sound/Actions */
-.btn-neo-control {
-  
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 2.5px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--ink);
-  transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
-}
-
-.btn-neo-control:hover {
-  border-color: var(--ink);
-  background: var(--surface-strong);
-}
-
-.dark .btn-neo-control:hover {
-  border-color: rgba(255, 255, 255, 0.3);
-}
-
-.btn-neo-control:active {
-  transform: scale(0.95);
-}
-
-/* Minimalist Clean Badge */
-.badge-neo-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  border-radius: 9999px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  padding: 0.3rem 0.85rem;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--ink);
-  transition: border-color 0.2s ease, background-color 0.2s ease;
-}
-
-.badge-neo-pill:hover {
-  border-color: var(--ink);
-}
-
-.dark .badge-neo-pill:hover {
-  border-color: rgba(255, 255, 255, 0.4);
-}
-
-/* ── Architectural Minimal Brutalism Extensions ── */
-.brutal-card {
-  position: relative;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  transition: border-color 0.25s ease, background-color 0.25s ease, transform 0.25s ease;
-}
-
-.brutal-card:hover {
-  border-color: var(--ink);
-}
-
-.dark .brutal-card:hover {
-  border-color: rgba(255, 255, 255, 0.35);
-}
-
-.brutal-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.15em;
-  padding: 0.25rem 0.65rem;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--ink);
-  transition: border-color 0.2s ease, background-color 0.2s ease;
-}
-
-.brutal-corner-cross {
-  position: absolute;
-  font-family: monospace;
-  font-size: 11px;
-  line-height: 1;
-  color: var(--muted);
-  user-select: none;
-  pointer-events: none;
-  opacity: 0.6;
-}
-
 @media (prefers-reduced-motion: reduce) {
-
   *,
   *::before,
   *::after {
@@ -575,12 +373,7 @@ footer {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-
-  .footer-marquee-track {
-    animation: none !important;
-  }
 }
-
 
 /* Smooth View Transitions API for route navigation */
 @supports (view-transition-name: none) {

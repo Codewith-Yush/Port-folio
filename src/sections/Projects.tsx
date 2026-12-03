@@ -7,7 +7,7 @@ import {
   startTransition,
   type RefObject,
 } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   motion,
   AnimatePresence,
@@ -138,19 +138,23 @@ function CountUp({
   value,
   disabled,
   rootRef,
+  immediate = false,
 }: {
   value: string;
   disabled?: boolean;
   rootRef?: RefObject<Element | null>;
+  immediate?: boolean;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { root: rootRef, once: true, amount: "some" });
   const parsed = useMemo(() => parseMetric(value), [value]);
+  const active = immediate || inView;
 
   useEffect(() => {
-    if (disabled || !inView || !parsed) return;
+    if (disabled || !active || !parsed) return;
     const controls = animate(0, parsed.target, {
-      duration: 1.1,
+      duration: 0.9,
+      delay: immediate ? 0.2 : 0,
       ease: EASE,
       onUpdate: (v) => {
         if (ref.current) ref.current.textContent = `${parsed.prefix}${fmt(parsed, v)}${parsed.suffix}`;
@@ -160,7 +164,7 @@ function CountUp({
       },
     });
     return () => controls.stop();
-  }, [inView, disabled, parsed, value]);
+  }, [active, disabled, parsed, value, immediate]);
 
   const initial = !disabled && parsed ? `${parsed.prefix}${fmt(parsed, 0)}${parsed.suffix}` : value;
   return <span ref={ref}>{initial}</span>;
@@ -268,6 +272,7 @@ function FeaturedSlideCard({
   index,
   isCurrent,
   isHiddenSlide,
+  isSectionVisible,
   slideDirection,
   hasRevealedSection,
   reduced,
@@ -278,6 +283,7 @@ function FeaturedSlideCard({
   index: number;
   isCurrent: boolean;
   isHiddenSlide: boolean;
+  isSectionVisible: boolean;
   slideDirection: number;
   hasRevealedSection: boolean;
   reduced: boolean;
@@ -288,32 +294,46 @@ function FeaturedSlideCard({
   const mediaRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const foregroundRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
 
-  // Animate foreground card + dark backdrop overlay when slide becomes active
+  // Pause active slide video when the Projects section is outside viewport or tab is hidden
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (isCurrent && isSectionVisible && !reduced) {
+      video.play().catch(() => {});
+    } else {
+      video.pause();
+    }
+  }, [isCurrent, isSectionVisible, reduced]);
+
+  // Animate foreground card + optional backdrop overlay when slide becomes active
   useEffect(() => {
     const overlay = overlayRef.current;
     const fg = foregroundRef.current;
-    if (!overlay || !fg) return;
+    if (!fg) return;
 
     if (reduced) {
-      gsap.set(overlay, { opacity: 0.52 });
+      if (overlay) gsap.set(overlay, { opacity: 0.52 });
       gsap.set(fg, { x: 0, y: 0, opacity: 1 });
       return;
     }
 
     if (!hasRevealedSection) {
-      gsap.set(overlay, { opacity: 0 });
+      if (overlay) gsap.set(overlay, { opacity: 0 });
       gsap.set(fg, { yPercent: 110, xPercent: 0, opacity: 0 });
       return;
     }
 
     if (isCurrent) {
-      gsap.killTweensOf([overlay, fg]);
-      gsap.fromTo(
-        overlay,
-        { opacity: 0.15 },
-        { opacity: 0.55, duration: 0.5, ease: "power2.out" },
-      );
+      gsap.killTweensOf(overlay ? [overlay, fg] : [fg]);
+      if (overlay) {
+        gsap.fromTo(
+          overlay,
+          { opacity: 0.15 },
+          { opacity: 0.55, duration: 0.5, ease: "power2.out" },
+        );
+      }
 
       if (slideDirection === 0) {
         gsap.fromTo(
@@ -331,13 +351,15 @@ function FeaturedSlideCard({
     }
   }, [isCurrent, hasRevealedSection, slideDirection, reduced]);
 
+  const hasVideo = Boolean(project.video);
+
   return (
     <div
       aria-hidden={isHiddenSlide ? "true" : "false"}
       className="box-border w-full min-w-0 shrink-0 rounded-[4px] bg-[color-mix(in_oklab,var(--ink)_5%,transparent)] p-4 md:p-10"
     >
       <div className="mx-auto grid max-w-none grid-cols-12 gap-[var(--gutter)]">
-        {/* Left: Layered 3:2 media frame */}
+        {/* Left: Full-bleed video container when video exists; layered 3:2 frame for still-image projects */}
         <div
           ref={mediaRef}
           role="button"
@@ -354,41 +376,53 @@ function FeaturedSlideCard({
             }
           }}
           aria-label={`Open case study: ${project.title}`}
-          className="group relative col-span-12 aspect-[3/2] cursor-pointer overflow-hidden rounded-[4px] bg-[#161618] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] md:col-span-7"
+          className="group relative col-span-12 aspect-[3/2] cursor-pointer overflow-hidden rounded-[4px] bg-[#121214] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] md:col-span-7"
         >
-          {/* Base atmospheric backdrop */}
-          <div className="h-full w-full scale-[1.04] transition-transform duration-700 ease-out group-hover:scale-[1.07]">
-            <ProjectPicture
-              src={project.image}
-              alt=""
-              eager={index < 2}
-              className="h-full w-full object-cover object-center blur-[2px] brightness-[0.82]"
-            />
-          </div>
+          {!hasVideo && (
+            <>
+              {/* Base atmospheric backdrop */}
+              <div className="h-full w-full scale-[1.04] transition-transform duration-700 ease-out group-hover:scale-[1.07]">
+                <ProjectPicture
+                  src={project.image}
+                  alt=""
+                  eager={index < 2}
+                  className="h-full w-full object-cover object-center blur-[2px] brightness-[0.82]"
+                />
+              </div>
 
-          {/* Darkening scrim */}
-          <div
-            ref={overlayRef}
-            className="pointer-events-none absolute inset-0 bg-black opacity-50"
-          />
+              {/* Darkening scrim */}
+              <div
+                ref={overlayRef}
+                className="pointer-events-none absolute inset-0 bg-black opacity-50"
+              />
+            </>
+          )}
 
-          {/* Foreground floating showcase card (larger on mobile for readability, 75% on md+) */}
+          {/* Foreground showcase: full-screen bleed for video projects, framed 75% card for stills */}
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
             <div
               ref={foregroundRef}
-              className="flex h-[84%] w-[88%] items-center justify-center overflow-hidden rounded-[4px] border border-white/15 bg-[#121214] shadow-[0_24px_60px_-14px_rgba(0,0,0,0.6)] will-change-transform md:h-3/4 md:w-3/4"
+              className={
+                hasVideo
+                  ? "flex h-full w-full items-center justify-center overflow-hidden rounded-[4px] bg-[#121214] will-change-transform"
+                  : "flex h-[84%] w-[88%] items-center justify-center overflow-hidden rounded-[4px] border border-white/15 bg-[#121214] shadow-[0_24px_60px_-14px_rgba(0,0,0,0.6)] will-change-transform md:h-3/4 md:w-3/4"
+              }
             >
-              {project.video ? (
+              {project.video && isCurrent ? (
                 <video
+                  ref={videoRef}
                   src={project.video}
                   poster={project.image}
-                  autoPlay
+                  preload="metadata"
+                  autoPlay={!reduced}
                   loop
                   muted
                   playsInline
                   disablePictureInPicture
-                  className="h-full w-full object-cover object-center"
+                  className="h-full w-full bg-[#121214] object-cover object-center"
                 />
+              ) : hasVideo ? (
+                <div className="h-full w-full bg-[#121214]" aria-hidden="true" />
               ) : project.slug === "pulse-analytics" ? (
                 <LiveAnalyticsPreview />
               ) : (
@@ -477,7 +511,7 @@ function FeaturedSlideCard({
           {/* Bottom Proof Strip Marquee */}
           <ProofStrip
             project={project}
-            paused={isHiddenSlide || !isCurrent}
+            paused={isHiddenSlide || !isCurrent || !isSectionVisible}
             reduced={reduced}
           />
         </div>
@@ -509,8 +543,30 @@ function FeaturedWorkSlider({
   const [active, setActive] = useState(0);
   const [slideDir, setSlideDir] = useState(0);
   const [hasRevealed, setHasRevealed] = useState(reduced);
+  const [isVisible, setIsVisible] = useState(true);
   const activeRef = useRef(0);
   activeRef.current = active;
+
+  // Pause offscreen slider videos & proof strip animations when scrolled out of view or tab hidden
+  useEffect(() => {
+    const el = sectionBodyRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    let intersecting = true;
+    const sync = () => setIsVisible(intersecting && !document.hidden);
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        intersecting = entry.isIntersecting;
+        sync();
+      },
+      { threshold: 0.05 },
+    );
+    io.observe(el);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      io.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, []);
 
   const dragState = useRef({
     x: 0,
@@ -620,7 +676,7 @@ function FeaturedWorkSlider({
     [list.length, isMulti, reduced, applyTrackTransform],
   );
 
-  // Circular <- Drag -> cursor follower (exact jeppesen.dev quickTo physics)
+  // Circular <- Drag -> cursor follower (scoped to viewport pointer events to avoid global layout reads)
   useEffect(() => {
     const cursor = cursorRef.current;
     const viewport = viewportRef.current;
@@ -650,21 +706,15 @@ function FeaturedWorkSlider({
       gsap.to(cursor, { autoAlpha: 0, scale: 0.6, duration: 0.2, ease: "power2.out" });
     };
 
-    const onMove = (e: PointerEvent) => {
+    const updateCursor = (e: PointerEvent) => {
       if (e.pointerType === "touch") {
         hide();
         return;
       }
-      const rect = viewport.getBoundingClientRect();
-      const inside =
-        e.clientX >= rect.left &&
-        e.clientX <= rect.right &&
-        e.clientY >= rect.top &&
-        e.clientY <= rect.bottom;
       const targetEl = e.target as HTMLElement | null;
       const overInteractive = Boolean(targetEl?.closest("[data-live-link]"));
 
-      if ((inside || dragState.current.dragging) && !overInteractive) {
+      if (!overInteractive) {
         if (!visible) {
           gsap.set(cursor, { x: e.clientX - 16, y: e.clientY });
         } else {
@@ -677,24 +727,26 @@ function FeaturedWorkSlider({
       }
     };
 
-    const onDown = (e: PointerEvent) => {
+    const onViewportDown = (e: PointerEvent) => {
       if (e.pointerType === "touch") return;
       if (visible) gsap.to(cursor, { scale: 0.85, duration: 0.2, ease: "power2.out" });
     };
 
-    const onUp = () => {
+    const onWindowUp = () => {
       if (visible) gsap.to(cursor, { scale: 1, duration: 0.25, ease: "power2.out" });
     };
 
-    window.addEventListener("pointermove", onMove, { passive: true });
-    window.addEventListener("pointerdown", onDown, { passive: true });
-    window.addEventListener("pointerup", onUp, { passive: true });
+    viewport.addEventListener("pointermove", updateCursor, { passive: true });
+    viewport.addEventListener("pointerleave", hide, { passive: true });
+    viewport.addEventListener("pointerdown", onViewportDown, { passive: true });
+    window.addEventListener("pointerup", onWindowUp, { passive: true });
     window.addEventListener("blur", hide);
 
     return () => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerdown", onDown);
-      window.removeEventListener("pointerup", onUp);
+      viewport.removeEventListener("pointermove", updateCursor);
+      viewport.removeEventListener("pointerleave", hide);
+      viewport.removeEventListener("pointerdown", onViewportDown);
+      window.removeEventListener("pointerup", onWindowUp);
       window.removeEventListener("blur", hide);
     };
   }, [desktop, isMulti]);
@@ -746,18 +798,41 @@ function FeaturedWorkSlider({
   const middleOffset = isMulti ? list.length : 0;
 
   return (
-    <div ref={sectionBodyRef} className="relative">
+    <div
+      ref={sectionBodyRef}
+      role="region"
+      aria-roledescription="carousel"
+      aria-label="Featured projects showcase"
+      className="relative"
+    >
+      <p className="sr-only" aria-live="polite" aria-atomic="true">
+        {list[active] ? `Showing project ${active + 1} of ${list.length}: ${list[active].title}` : ""}
+      </p>
       {/* Viewport */}
       <div
         ref={viewportRef}
         data-viewport=""
         data-cursor="hide"
+        tabIndex={isMulti ? 0 : undefined}
+        aria-label={isMulti ? "Featured projects slider. Use left and right arrow keys to navigate." : undefined}
+        onKeyDown={(e) => {
+          if (!isMulti) return;
+          if (e.key === "ArrowRight") {
+            e.preventDefault();
+            playTab();
+            snapToIndex(active + 1, 1);
+          } else if (e.key === "ArrowLeft") {
+            e.preventDefault();
+            playTab();
+            snapToIndex(active - 1, -1);
+          }
+        }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={(e) => endDrag(e, false)}
         onPointerCancel={(e) => endDrag(e, true)}
         className={cn(
-          "touch-pan-y overflow-hidden",
+          "touch-pan-y overflow-hidden rounded-[4px] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink)] focus-visible:ring-offset-2",
           isMulti && "cursor-grab active:cursor-grabbing",
         )}
       >
@@ -779,6 +854,7 @@ function FeaturedWorkSlider({
                 index={logicalIdx}
                 isCurrent={isCurrent}
                 isHiddenSlide={isHiddenSlide}
+                isSectionVisible={isVisible}
                 slideDirection={slideDir}
                 hasRevealedSection={hasRevealed}
                 reduced={reduced}
@@ -997,8 +1073,10 @@ function CaseStudy({
     const prevFocus = document.activeElement as HTMLElement | null;
     const sb = window.innerWidth - document.documentElement.clientWidth;
     const prevOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
     const prevPad = document.body.style.paddingRight;
     document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
     if (sb > 0) document.body.style.paddingRight = `${sb}px`;
     closeRef.current?.focus({ preventScroll: true });
 
@@ -1027,6 +1105,7 @@ function CaseStudy({
     return () => {
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = prevOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
       document.body.style.paddingRight = prevPad;
       prevFocus?.focus?.();
       startSmoothScroll();
@@ -1141,7 +1220,7 @@ function CaseStudy({
                 {project.metrics.map((m) => (
                   <div key={m.label}>
                     <dd className="font-display text-3xl font-semibold tabular-nums tracking-tight sm:text-4xl">
-                      <CountUp value={m.value} disabled={reduced} rootRef={scrollRef} />
+                      <CountUp value={m.value} disabled={reduced} immediate />
                     </dd>
                     <dt className="mt-1 text-sm text-[var(--muted)]">{m.label}</dt>
                   </div>
@@ -1267,9 +1346,9 @@ function CaseStudy({
 export function Projects() {
   const reduced = usePrefersReducedMotion();
   const desktop = useFinePointerDesktop();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [filter, setFilter] = useState<FilterCategory>("all");
-  const [openIndex, setOpenIndex] = useState<number | null>(null);
 
   const list = useMemo(() => projects.filter((p) => matches(p, filter)), [filter]);
 
@@ -1281,43 +1360,79 @@ export function Projects() {
     [],
   );
 
-  const openCase = useCallback((idx: number) => {
-    playClick();
-    setOpenIndex(idx);
-  }, []);
+  const projectSlug = searchParams.get("project");
+
+  // Resolve ?project=<slug> against the active filtered list, falling back to all projects for direct deep links
+  const activeCollection = useMemo(() => {
+    if (!projectSlug) return list;
+    return list.some((p) => p.slug === projectSlug) ? list : projects;
+  }, [list, projectSlug]);
+
+  const openIndex = useMemo(() => {
+    if (!projectSlug) return null;
+    const idx = activeCollection.findIndex((p) => p.slug === projectSlug);
+    return idx >= 0 ? idx : null;
+  }, [activeCollection, projectSlug]);
+
+  const setProjectParam = useCallback(
+    (slug: string | null) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (slug) next.set("project", slug);
+          else next.delete("project");
+          return next;
+        },
+        { preventScrollReset: true },
+      );
+    },
+    [setSearchParams],
+  );
+
+  const openCase = useCallback(
+    (idx: number) => {
+      const target = list[idx];
+      if (!target) return;
+      playClick();
+      setProjectParam(target.slug);
+    },
+    [list, setProjectParam],
+  );
 
   const goTo = useCallback(
     (i: number) => {
-      const n = list.length;
+      const n = activeCollection.length;
       if (!n) return;
       playTab();
-      setOpenIndex(((i % n) + n) % n);
+      const target = activeCollection[((i % n) + n) % n];
+      if (target) setProjectParam(target.slug);
     },
-    [list.length],
+    [activeCollection, setProjectParam],
   );
 
   const closeCase = useCallback(() => {
     playTab();
-    setOpenIndex(null);
-  }, []);
+    setProjectParam(null);
+  }, [setProjectParam]);
 
   const changeFilter = (key: FilterCategory) => {
     if (key === filter) return;
     playTab();
     startTransition(() => {
-      setOpenIndex(null);
+      if (projectSlug) setProjectParam(null);
       setFilter(key);
     });
   };
 
-  const openProject = openIndex !== null ? list[openIndex] : undefined;
-  const nextProject = openIndex !== null ? list[(openIndex + 1) % list.length] : undefined;
+  const openProject = openIndex !== null ? activeCollection[openIndex] : undefined;
+  const nextProject =
+    openIndex !== null ? activeCollection[(openIndex + 1) % activeCollection.length] : undefined;
 
   return (
     <section
       id="work"
       data-featured-work=""
-      className="relative scroll-mt-16 bg-[var(--page)] px-[var(--site-margin)] py-14 transition-colors duration-300 sm:py-[var(--section-high)]"
+      className="relative scroll-mt-16 bg-[var(--page)] px-[var(--site-margin)] py-12 transition-colors duration-300 sm:py-16 md:py-24"
     >
       {/* Header Row: Featured Work + minimal category filter */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 sm:mb-8 sm:gap-4">
@@ -1399,7 +1514,7 @@ export function Projects() {
             key="case-study"
             project={openProject}
             index={openIndex}
-            total={list.length}
+            total={activeCollection.length}
             nextTitle={nextProject.title}
             nextImage={nextProject.image}
             reduced={reduced}

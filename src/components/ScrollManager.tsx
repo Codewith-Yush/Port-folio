@@ -19,6 +19,21 @@ export function ScrollManager() {
   const location = useLocation();
   const prevPathRef = useRef(location.pathname);
 
+  // Single centralized ScrollTrigger refresh once custom webfonts settle
+  useEffect(() => {
+    if (typeof document === "undefined" || !document.fonts?.ready) return;
+    let cancelled = false;
+    document.fonts.ready.then(() => {
+      if (!cancelled) {
+        ScrollTrigger.refresh();
+        getLenis()?.resize();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   // Global anchor click listener for hash links on the current page
   useEffect(() => {
     const handleAnchorClick = (e: MouseEvent) => {

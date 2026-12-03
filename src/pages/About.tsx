@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, Plus } from "lucide-react";
 import { Header } from "../components/Header";
 import { Footer } from "../sections/Footer";
 import { personalInfo, skillGroups } from "../data/portfolio";
+import { usePageMeta } from "../hooks/usePageMeta";
 import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
 import { playClick } from "../utils/soundEffects";
 
@@ -71,6 +72,12 @@ function BrandMonogram({ className = "h-28 w-28" }: { className?: string }) {
 }
 
 export default function About() {
+  usePageMeta({
+    title: "About | Ayush — Full Stack Developer & Creative Technologist",
+    description:
+      "Learn about Ayush Singh — Full Stack Developer, Creative Technologist, and Data Science student in Mumbai building React, AI, and Power BI systems.",
+    canonicalPath: "/about",
+  });
   const reduced = usePrefersReducedMotion();
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [tIdx, setTIdx] = useState(0);
@@ -78,7 +85,6 @@ export default function About() {
 
   return (
     <div className="relative min-h-[100svh] overflow-x-clip bg-[var(--page)] text-[var(--ink)] transition-colors duration-300">
-      <div aria-hidden="true" className="jeppesen-grain" />
       <Header />
 
       <motion.main
@@ -87,7 +93,7 @@ export default function About() {
         transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
       >
         {/* ── 1. Editorial Intro (12-col jeppesen.dev grid) ── */}
-        <section className="px-[var(--site-margin)] pb-[var(--section-medium)] pt-32 sm:pt-40">
+        <section className="px-[var(--site-margin)] pb-12 pt-28 sm:pb-16 sm:pt-36">
           <div className="grid grid-cols-12 gap-[var(--gutter)]">
             <div className="col-span-12 lg:col-span-10">
               <p className="mb-4 font-mono text-xs uppercase tracking-[0.18em] text-[var(--muted)]">
@@ -109,7 +115,7 @@ export default function About() {
         </section>
 
         {/* ── 2. 3-Column Square Row matching jeppesen.dev Isotype/Bio Sequence ── */}
-        <section className="px-[var(--site-margin)] pb-[var(--section-high)]">
+        <section className="px-[var(--site-margin)] pb-16 sm:pb-20">
           <div className="grid grid-cols-12 gap-[var(--gutter)]">
             {/* Slot 1: Geometric Brand Mark */}
             <div className="col-span-6 md:col-span-4 aspect-square rounded-[4px] border border-[var(--line)] bg-[var(--surface)] p-6 flex flex-col justify-between">
@@ -126,11 +132,18 @@ export default function About() {
 
             {/* Slot 2: Visual / Studio Frame */}
             <div className="col-span-6 md:col-span-4 aspect-square overflow-hidden rounded-[4px] border border-[var(--line)] bg-[var(--surface-strong)] relative">
-              <img
-                src="/images/hero-poster.webp"
-                alt="Ayush creative engineering visual"
-                className="h-full w-full object-cover object-center"
-              />
+              <picture className="block h-full w-full">
+                <source srcSet="/images/me.avif" type="image/avif" />
+                <source srcSet="/images/me.webp" type="image/webp" />
+                <img
+                  src="/images/me.png"
+                  alt="Ayush Singh"
+                  width={1200}
+                  height={1200}
+                  decoding="async"
+                  className="h-full w-full object-cover object-[74%_35%]"
+                />
+              </picture>
               <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
               <span className="absolute bottom-4 left-4 font-mono text-[11px] uppercase tracking-[0.16em] text-white/90">
                 Creative Systems
@@ -155,7 +168,7 @@ export default function About() {
                     Based in
                   </dt>
                   <dd className="mt-1 font-medium text-[var(--ink)]">
-                    New Delhi, India
+                    Mumbai, India
                   </dd>
                 </div>
                 <div>
@@ -199,7 +212,7 @@ export default function About() {
               "--line": "rgba(242, 237, 228, 0.18)",
             } as React.CSSProperties
           }
-          className="bg-[#252525] px-[var(--site-margin)] py-[var(--section-high)] text-[#f2ede4]"
+          className="bg-[#252525] px-[var(--site-margin)] py-16 text-[#f2ede4] sm:py-20"
         >
           <div className="grid grid-cols-12 gap-[var(--gutter)]">
             <div className="col-span-12 lg:col-span-10 lg:col-start-2 grid grid-cols-1 gap-[var(--gutter)] lg:grid-cols-12">
@@ -331,10 +344,17 @@ export default function About() {
                         <AnimatePresence initial={false}>
                           {isOpen && (
                             <motion.div
-                              initial={reduced ? false : { height: 0, opacity: 0 }}
+                              initial={
+                                reduced ? false : { height: 0, opacity: 0 }
+                              }
                               animate={{ height: "auto", opacity: 1 }}
-                              exit={reduced ? undefined : { height: 0, opacity: 0 }}
-                              transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                              exit={
+                                reduced ? undefined : { height: 0, opacity: 0 }
+                              }
+                              transition={{
+                                duration: 0.3,
+                                ease: [0.16, 1, 0.3, 1],
+                              }}
                               className="overflow-hidden"
                             >
                               <div className="px-5 pb-4 text-sm leading-relaxed text-[#a3a3a3]">
@@ -353,7 +373,7 @@ export default function About() {
         </section>
 
         {/* ── 4. Centered CTA matching jeppesen.dev "Book a call" ── */}
-        <section className="flex min-h-[55svh] flex-col items-center justify-center px-[var(--site-margin)] py-[var(--section-high)] text-center">
+        <section className="flex min-h-[44svh] flex-col items-center justify-center px-[var(--site-margin)] py-14 text-center sm:py-20">
           <h2 className="max-w-[22ch] font-display text-[clamp(2rem,4.5vw,4.5rem)] font-semibold leading-[1.0] tracking-[-0.03em]">
             Let&rsquo;s build something clear, fast, and memorable.
           </h2>

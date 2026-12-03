@@ -24,20 +24,61 @@ export function Hero() {
   const wordmarkRef = useRef<HTMLDivElement>(null);
   const bigTitleRef = useRef<HTMLHeadingElement>(null);
   const restPageRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   const [activeIdx, setActiveIdx] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [heroVisible, setHeroVisible] = useState(true);
+  const [tabVisible, setTabVisible] = useState(
+    () => (typeof document === "undefined" ? true : !document.hidden),
+  );
+
+  const isPlaybackActive = heroVisible && tabVisible;
+
+  /* ---------- Pause showreel & video when Hero leaves viewport or tab is hidden ---------- */
+  useEffect(() => {
+    const el = wrapperRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        setHeroVisible(entry.isIntersecting);
+      },
+      { threshold: 0.05 },
+    );
+    io.observe(el);
+
+    const onVisibility = () => setTabVisible(!document.hidden);
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      io.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
 
   /* ---------- Smooth editorial showreel cycling through featured projects ---------- */
   useEffect(() => {
-    if (reducedMotion || paused || projects.length <= 1) return;
-    const id = window.setInterval(() => {
+    if (reducedMotion || paused || !isPlaybackActive || projects.length <= 1) return;
+    const ms = projects[activeIdx]?.video ? 5200 : 3200;
+    const id = window.setTimeout(() => {
       setActiveIdx((prev) => (prev + 1) % projects.length);
-    }, 2800);
-    return () => window.clearInterval(id);
-  }, [reducedMotion, paused]);
+    }, ms);
+    return () => window.clearTimeout(id);
+  }, [reducedMotion, paused, isPlaybackActive, activeIdx]);
 
   const activeProject = projects[activeIdx] ?? projects[0];
+
+  /* ---------- Sync video play/pause with viewport & tab visibility ---------- */
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (isPlaybackActive && !reducedMotion) {
+      video.play().catch(() => {});
+    } else {
+      video.pause();
+    }
+  }, [isPlaybackActive, activeProject.slug, reducedMotion]);
 
   /* ---------- Entrance & ScrollTrigger Choreography ---------- */
   useGSAP(
@@ -56,7 +97,7 @@ export function Hero() {
         if (restPage) gsap.set(restPage, { opacity: 1 });
         gsap.set("#hero-letter-a", { opacity: 1, y: 0 });
         gsap.set("#hero-aster-wrap", { y: 0, rotate: 0, opacity: 1 });
-        gsap.set("#hero-aster-sweep", { left: "77.5%" });
+        gsap.set("#hero-aster-sweep", { left: "83.2%" });
         gsap.set("#hero-word-yush", { clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)" });
         return;
       }
@@ -75,7 +116,7 @@ export function Hero() {
 
       tl.to("#hero-aster-wrap", {
         y: 0,
-        duration: 0.8,
+        duration: 0.45,
         ease: "back.out(1)",
         force3D: true,
       })
@@ -84,18 +125,18 @@ export function Hero() {
           {
             y: 0,
             opacity: 1,
-            duration: 0.5,
-            ease: "back.out(0.5)",
+            duration: 0.35,
+            ease: "power2.out",
             force3D: true,
           },
-          "-=0.28",
+          "-=0.25",
         )
         .to(
           "#hero-aster-wrap",
           {
             rotate: 0,
-            duration: 0.4,
-            ease: "back.out(0.5)",
+            duration: 0.3,
+            ease: "power2.out",
             force3D: true,
           },
           "<",
@@ -103,18 +144,18 @@ export function Hero() {
         .to(
           "#hero-aster-sweep",
           {
-            left: "77.5%",
-            duration: 1.1,
-            ease: "power4.inOut",
+            left: "83.2%",
+            duration: 0.65,
+            ease: "power3.inOut",
           },
-          "-=0.15",
+          "-=0.1",
         )
         .to(
           "#hero-aster-svg",
           {
             rotate: 180,
-            duration: 1.1,
-            ease: "power4.inOut",
+            duration: 0.65,
+            ease: "power3.inOut",
             force3D: true,
           },
           "<",
@@ -123,26 +164,30 @@ export function Hero() {
           "#hero-word-yush",
           {
             clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)",
-            duration: 0.65,
+            duration: 0.45,
             ease: "power1.in",
           },
-          "<+0.12",
+          "<+0.05",
         )
         .to(
           wordmark,
           {
             scale: 2,
-            duration: 0.6,
+            duration: 0.45,
             ease: "power2.out",
             force3D: true,
           },
           "-=0.1",
         )
-        .to(bigTitle, {
-          opacity: 1,
-          duration: 0.4,
-          ease: "power2.out",
-        })
+        .to(
+          bigTitle,
+          {
+            opacity: 1,
+            duration: 0.4,
+            ease: "power2.out",
+          },
+          0.25,
+        )
         .to(
           [restPage, introVideo],
           {
@@ -150,11 +195,11 @@ export function Hero() {
             duration: 0.4,
             ease: "power2.out",
           },
-          "-=0.3",
+          0.4,
         );
 
       // Scroll-scrubbed expansion of #intro-video into #intro-video-grid-target (col-2..12)
-      // Triggered from #hero top=top so scrollY=0 always stays strictly at rest on every viewport height (e.g. 1918x910, 1440x900, 1366x768)
+      // Computes exact travel compensating for bottom-anchored height growth so expanded video always lands cleanly below #hero
       const mm = gsap.matchMedia();
       mm.add("(min-width: 640px)", () => {
         if (!introVideo || !targetGrid || !wrapperRef.current) return;
@@ -162,7 +207,14 @@ export function Hero() {
         gsap.to(introVideo, {
           width: () => targetGrid.getBoundingClientRect().width,
           right: () => wrapper.getBoundingClientRect().right - targetGrid.getBoundingClientRect().right,
-          y: "66vw",
+          y: () => {
+            const vw = window.innerWidth;
+            const targetW = targetGrid.getBoundingClientRect().width;
+            const expandedH = targetW * (9 / 16) + 16; // 16:9 content + 8px top/bottom border
+            const restBottom = vw * 0.16 + 44; // matches sm:bottom-[calc(16vw+44px)]
+            const topGap = Math.min(48, Math.max(24, vw * 0.025));
+            return restBottom + topGap + expandedH;
+          },
           ease: "none",
           scrollTrigger: {
             trigger: wrapper,
@@ -181,38 +233,29 @@ export function Hero() {
     { scope: wrapperRef, dependencies: [reducedMotion] },
   );
 
-  // Refresh ScrollTrigger once custom Fontshare fonts finish loading
-  useEffect(() => {
-    if (typeof document === "undefined" || !document.fonts?.ready) return;
-    document.fonts.ready.then(() => {
-      ScrollTrigger.refresh();
-    });
-  }, []);
-
   return (
     <div
       id="hero"
       ref={wrapperRef}
-      className="relative z-10 flex min-h-[100svh] flex-col justify-between bg-[var(--page)] pt-24 text-[var(--ink)] transition-colors duration-300 sm:block sm:pt-40"
+      className="relative z-10 flex min-h-[100svh] flex-col justify-start gap-6 bg-[var(--page)] pt-24 pb-28 text-[var(--ink)] transition-colors duration-300 sm:block sm:pt-40 sm:pb-0"
     >
-      {/* Hidden 12-column grid guide defining expanded showreel width (col 2..12) */}
+      {/* Hidden 12-column grid guide defining expanded showreel width (col 2..12, capped for ultrawide viewports) */}
       <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto grid max-w-none grid-cols-12 gap-[var(--gutter)] px-[var(--site-margin)]">
         <div
           ref={targetGridRef}
           id="intro-video-grid-target"
-          className="col-start-2 col-end-12 h-px"
+          className="col-start-2 col-end-12 h-px w-full max-w-[1360px] justify-self-center"
           aria-hidden="true"
         />
       </div>
 
-      {/* ───────── Giant Edge-to-Edge Wordmark: AYUSH✳ ───────── */}
+      {/* ───────── Giant Edge-to-Edge Wordmark: AYUSH✳ (glued flush to screen edges) ───────── */}
       <div
         ref={wordmarkRef}
         id="ayush-wordmark"
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/4 z-10 w-1/2 select-none"
+        className="pointer-events-none absolute bottom-0 left-1/4 z-10 w-1/2 select-none"
         style={{
-          top: "calc(100svh - 7.5vw)",
           height: "7.5vw",
           transformOrigin: "center bottom",
         }}
@@ -222,12 +265,12 @@ export function Hero() {
           <svg
             id="hero-letter-a"
             viewBox="0 0 135 150"
-            className="absolute left-0 top-0 h-full w-[16.2%] overflow-visible fill-[var(--ink)]"
+            className="absolute left-0 bottom-0 h-full w-[16.2%] overflow-visible fill-[var(--ink)]"
             preserveAspectRatio="xMinYMax meet"
           >
             <text
-              x="0"
-              y="142"
+              x="-4"
+              y="149"
               className="font-display font-semibold"
               style={{ fontSize: "194px", letterSpacing: "-0.02em" }}
             >
@@ -238,7 +281,7 @@ export function Hero() {
           {/* Remaining letters: YUSH (uniform Clash Grotesk spacing, clipped until asterisk sweeps across) */}
           <div
             id="hero-word-yush"
-            className="absolute left-[15%] top-0 h-full w-[67%]"
+            className="absolute left-[15.2%] bottom-0 h-full w-[67%]"
           >
             <svg
               viewBox="0 0 540 150"
@@ -247,7 +290,7 @@ export function Hero() {
             >
               <text
                 x="0"
-                y="142"
+                y="149"
                 className="font-display font-semibold"
                 style={{ fontSize: "194px", letterSpacing: "-0.02em" }}
               >
@@ -259,7 +302,7 @@ export function Hero() {
           {/* Sweeping 8-arm architectural asterisk */}
           <div
             id="hero-aster-sweep"
-            className="absolute top-[7%] h-[86%] w-[16.5%]"
+            className="absolute bottom-0 h-[88%] w-[16.8%]"
             style={{ left: "15.5%" }}
           >
             <div id="hero-aster-wrap" className="h-full w-full">
@@ -307,7 +350,7 @@ export function Hero() {
         id="intro-video"
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
-        className="intro-video relative z-30 mx-[var(--site-margin)] mt-auto mb-[22vw] h-auto rounded-[4px] border-[6px] border-[var(--page)] bg-[var(--surface)] sm:absolute sm:right-[2.7vw] sm:bottom-[calc(16vw+44px)] sm:mx-0 sm:mt-0 sm:mb-0 sm:w-[22%] sm:border-[8px]"
+        className="intro-video relative z-30 mx-[var(--site-margin)] mt-2 mb-6 h-auto rounded-[4px] border-[6px] border-[var(--page)] bg-[var(--surface)] sm:absolute sm:right-[2.7vw] sm:bottom-[calc(16vw+44px)] sm:mx-0 sm:mt-0 sm:mb-0 sm:w-[22%] sm:border-[8px]"
       >
         <Link
           to="/projects"
@@ -330,15 +373,17 @@ export function Hero() {
             >
               {activeProject.video ? (
                 <video
+                  ref={videoRef}
                   src={activeProject.video}
                   poster={activeProject.image}
-                  autoPlay
+                  preload="metadata"
+                  autoPlay={!reducedMotion}
                   loop
                   muted
                   playsInline
                   disablePictureInPicture
                   aria-label={activeProject.title}
-                  className="h-full w-full object-cover object-center"
+                  className="h-full w-full bg-[#121214] object-cover object-center"
                 />
               ) : (
                 <img

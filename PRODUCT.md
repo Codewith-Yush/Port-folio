@@ -33,7 +33,7 @@ A unique convergence of **Full-Stack Engineering & Creative Technology** with **
 
 - **Name:** Ayush Singh (`codewith-Yush`)
 - **Title:** Full Stack Developer & Creative Technologist / Data Science Student
-- **Location:** New Delhi, India (IST)
+- **Location:** Mumbai, India (IST)
 - **Status:** Available for Freelance & Full-time Roles
 - **Voice:** Confident, precise, engineering-driven, and focused on quantifiable results and high-craft execution.
 

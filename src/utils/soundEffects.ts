@@ -27,8 +27,22 @@ function getAudioContext(): AudioContext | null {
 if (typeof window !== "undefined") {
   const unlockAudio = () => {
     const ctx = getAudioContext();
-    if (ctx && ctx.state === "suspended") {
-      ctx.resume().catch(() => {});
+    if (!ctx) return;
+    if (ctx.state === "running") {
+      window.removeEventListener("pointerdown", unlockAudio, true);
+      window.removeEventListener("keydown", unlockAudio);
+      window.removeEventListener("touchstart", unlockAudio, true);
+      return;
+    }
+    if (ctx.state === "suspended") {
+      ctx
+        .resume()
+        .then(() => {
+          window.removeEventListener("pointerdown", unlockAudio, true);
+          window.removeEventListener("keydown", unlockAudio);
+          window.removeEventListener("touchstart", unlockAudio, true);
+        })
+        .catch(() => {});
     }
   };
 
@@ -39,13 +53,21 @@ if (typeof window !== "undefined") {
 
 export function isSoundFxEnabled(): boolean {
   if (typeof window === "undefined") return false;
-  const stored = localStorage.getItem("portfolio_sound_fx");
-  return stored === null ? true : stored === "true";
+  try {
+    const stored = localStorage.getItem("portfolio_sound_fx");
+    return stored === null ? true : stored === "true";
+  } catch {
+    return false;
+  }
 }
 
 export function setSoundFxEnabled(enabled: boolean): void {
   if (typeof window === "undefined") return;
-  localStorage.setItem("portfolio_sound_fx", String(enabled));
+  try {
+    localStorage.setItem("portfolio_sound_fx", String(enabled));
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
   window.dispatchEvent(
     new CustomEvent("portfolio-sound-change", { detail: { enabled } })
   );
@@ -345,25 +367,16 @@ function handleGlobalDocumentClick(event: MouseEvent): void {
   // Skip if clicking the sound toggle button itself (so muting doesn't play a click)
   if (target.closest("[data-sound-toggle]")) return;
 
-  // Skip if element explicitly requests no sound
-  if (target.closest("[data-no-sound]")) return;
+  // Skip if element explicitly requests no sound or is disabled
+  if (target.closest("[data-no-sound], [disabled], [aria-disabled='true']")) return;
 
-  // Determine whether target is an interactive element
-  const isInteractive = Boolean(
-    target.closest(
-      "button, a, input, textarea, select, label, [role='button'], [role='tab'], summary, [data-clickable='true'], .cursor-pointer"
-    ) ||
-    target.tagName === "BUTTON" ||
-    target.tagName === "A" ||
-    target.getAttribute("role") === "button"
+  // Only play tactile audio on genuine interactive controls (never on plain text/background clicks)
+  const interactiveEl = target.closest(
+    "button, a[href], input, textarea, select, label, [role='button'], [role='tab'], summary, [data-clickable='true']"
   );
+  if (!interactiveEl) return;
 
-  if (isInteractive) {
-    playClick("interactive");
-  } else {
-    // General background, canvas, or text reading click
-    playClick("subtle");
-  }
+  playClick("interactive");
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────

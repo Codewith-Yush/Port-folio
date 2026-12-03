@@ -10,9 +10,11 @@ function getInitialTheme(): Theme {
   }
 
   try {
-    const session = window.sessionStorage.getItem(storageKey);
-    if (session === "light" || session === "dark") {
-      return session;
+    const saved =
+      window.localStorage.getItem(storageKey) ||
+      window.sessionStorage.getItem(storageKey);
+    if (saved === "light" || saved === "dark") {
+      return saved;
     }
   } catch {
     // Fallback safe

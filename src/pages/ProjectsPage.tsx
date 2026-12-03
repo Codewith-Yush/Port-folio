@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowRight, ArrowUpRight, X } from "lucide-react";
@@ -6,6 +6,8 @@ import { Header } from "../components/Header";
 import { Footer } from "../sections/Footer";
 import { LiveAnalyticsPreview } from "../components/LiveAnalyticsPreview";
 import { projects, type Project } from "../data/portfolio";
+import { usePageMeta } from "../hooks/usePageMeta";
+import { stopSmoothScroll, startSmoothScroll } from "../hooks/useSmoothScroll";
 import { cn } from "../utils/cn";
 import { playClick, playTab } from "../utils/soundEffects";
 
@@ -45,8 +47,57 @@ const matches = (p: Project, key: FilterCategory) => {
 };
 
 export default function ProjectsPage() {
+  usePageMeta({
+    title: "Projects | Ayush — Web, Data & Design Systems",
+    description:
+      "Selected full-stack web platforms, Power BI predictive analytics pipelines, and brand design systems built by Ayush.",
+    canonicalPath: "/projects",
+  });
+
   const [filter, setFilter] = useState<FilterCategory>("all");
   const [selected, setSelected] = useState<Project | null>(null);
+  const modalRef = useRef<HTMLDivElement>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!selected) return;
+    stopSmoothScroll();
+    const prevFocus = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const raf = requestAnimationFrame(() => closeBtnRef.current?.focus({ preventScroll: true }));
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setSelected(null);
+        return;
+      }
+      if (e.key === "Tab" && modalRef.current) {
+        const focusables = modalRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        );
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    window.addEventListener("keydown", onKey);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+      startSmoothScroll();
+      prevFocus?.focus?.();
+    };
+  }, [selected]);
 
   const counts = useMemo(
     () => ({
@@ -71,7 +122,7 @@ export default function ProjectsPage() {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-        className="px-[var(--site-margin)] pb-[var(--section-high)] pt-32 sm:pt-40"
+        className="px-[var(--site-margin)] pb-16 pt-28 sm:pb-24 sm:pt-36"
       >
         {/* ── 1. Editorial Page Header ── */}
         <div className="grid grid-cols-12 gap-[var(--gutter)] border-b border-[var(--line)] pb-10">
@@ -95,7 +146,7 @@ export default function ProjectsPage() {
           <div
             role="group"
             aria-label="Filter projects"
-            className="inline-flex max-w-full gap-1 overflow-x-auto rounded-[4px] border border-[var(--line)] bg-[var(--surface)] p-1"
+            className="inline-flex max-w-full flex-wrap gap-1 rounded-[4px] border border-[var(--line)] bg-[var(--surface)] p-1"
           >
             {FILTERS.map(({ key, label }) => {
               const active = filter === key;
@@ -143,11 +194,10 @@ export default function ProjectsPage() {
             return (
               <motion.article
                 key={project.title}
-                initial={{ opacity: 0, y: 24 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: "some" }}
-                transition={{ duration: 0.55, delay: idx * 0.06, ease: [0.16, 1, 0.3, 1] }}
-                className="rounded-[4px] border border-[var(--line)] bg-[var(--surface)] p-4 transition-colors duration-300 hover:border-[var(--ink)]/30 md:p-10"
+                initial={{ opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, delay: idx * 0.05, ease: [0.16, 1, 0.3, 1] }}
+                className="rounded-[4px] border border-[var(--line)] bg-[var(--surface)] p-4 transition-colors duration-300 hover:border-[color-mix(in_oklab,var(--ink)_30%,transparent)] md:p-10"
               >
                 <div className="grid grid-cols-1 gap-[var(--gutter)] lg:grid-cols-12">
                   {/* Left: 3:2 Centered Mockup Frame */}
@@ -179,6 +229,7 @@ export default function ProjectsPage() {
                           <img
                             src={project.image}
                             alt={project.title}
+                            loading="eager"
                             className="h-full w-full object-contain object-center"
                           />
                         )}
@@ -295,9 +346,11 @@ export default function ProjectsPage() {
               className="fixed inset-0 bg-black/50 backdrop-blur-sm"
             />
             <motion.div
+              ref={modalRef}
               role="dialog"
               aria-modal="true"
               aria-label={selected.title}
+              data-lenis-prevent
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 16 }}
@@ -313,6 +366,7 @@ export default function ProjectsPage() {
                   </h2>
                 </div>
                 <button
+                  ref={closeBtnRef}
                   type="button"
                   onClick={() => setSelected(null)}
                   aria-label="Close case study"

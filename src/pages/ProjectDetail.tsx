@@ -6,6 +6,7 @@ import { Header } from "../components/Header";
 import { Footer } from "../sections/Footer";
 import { LiveAnalyticsPreview } from "../components/LiveAnalyticsPreview";
 import { projects } from "../data/portfolio";
+import { usePageMeta } from "../hooks/usePageMeta";
 import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
 import { playClick } from "../utils/soundEffects";
 
@@ -63,6 +64,17 @@ export default function ProjectDetail() {
 
   const index = projects.findIndex((p) => p.slug === slug);
   const project = index >= 0 ? projects[index] : null;
+
+  usePageMeta({
+    title: project
+      ? `${project.title} — Case Study | Ayush`
+      : "Project Not Found | Ayush",
+    description: project
+      ? project.description
+      : "Explore selected full-stack, data science, and brand design projects by Ayush.",
+    image: project?.image,
+    canonicalPath: project ? `/projects/${project.slug}` : "/projects",
+  });
 
   if (!project) {
     return <Navigate to="/projects" replace />;

@@ -53,7 +53,7 @@ export const personalInfo = {
   linkedin: "https://linkedin.com/in/ayush-singh-643a4b25a",
   twitter: "https://twitter.com/ayushsingh",
   resumeUrl: "/resume",
-  location: "New Delhi, India (IST)",
+  location: "Mumbai, India (IST)",
   availability: "Available for Freelance & Full-time Roles",
 };
 
@@ -118,7 +118,6 @@ export const projects: Project[] = [
       { value: "99.4%", label: "pipeline data integrity" },
     ],
     github: "https://github.com/codewith-Yush/pulse-analytics-dashboard",
-    link: "https://github.com/codewith-Yush/pulse-analytics-dashboard",
   },
   {
     slug: "canva-design-showcase",

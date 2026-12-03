@@ -45,7 +45,7 @@ export function ProofBand() {
   return (
     <section
       aria-label="Selected collaborations and feedback"
-      className="relative bg-[#252525] px-[var(--site-margin)] py-14 text-[#f2ede4] sm:py-[var(--section-medium)]"
+      className="relative bg-[#252525] px-[var(--site-margin)] py-12 text-[#f2ede4] sm:py-16 md:py-20"
     >
       <div className="mx-auto grid max-w-none grid-cols-12 gap-[var(--gutter)]">
         {/* Left: Systems & Collaborations */}
@@ -63,7 +63,7 @@ export function ProofBand() {
                   <span className="block font-display text-base font-semibold tracking-tight text-[#f2ede4] sm:text-lg">
                     {item.name}
                   </span>
-                  <span className="mt-1 block font-mono text-[11px] uppercase tracking-[0.14em] text-[#f2ede4]/60">
+                  <span className="mt-1 block font-mono text-[11px] uppercase tracking-[0.14em] text-[#f2ede4]/75">
                     {item.role}
                   </span>
                 </div>
@@ -110,12 +110,12 @@ export function ProofBand() {
               <p className="font-sans text-[clamp(1.05rem,0.96rem+0.35vw,1.35rem)] font-medium leading-[1.4] text-[#f2ede4]/90">
                 &ldquo;{current.quote}&rdquo;
               </p>
-              <footer className="mt-4 flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.14em] text-[#f2ede4]/55">
+              <figcaption className="mt-4 flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.14em] text-[#f2ede4]/75">
                 <span>{current.author}</span>
                 <span className="tabular-nums">
                   0{idx + 1} / 0{TESTIMONIALS.length}
                 </span>
-              </footer>
+              </figcaption>
             </motion.blockquote>
           </AnimatePresence>
         </div>

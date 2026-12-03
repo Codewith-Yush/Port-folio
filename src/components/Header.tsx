@@ -63,11 +63,15 @@ function CtaAsteriskIcon({ hovered }: { hovered: boolean }) {
 function DrawerUtilityControls({
   soundEnabled,
   isDark,
+  isMac,
+  onOpenCommandPalette,
   onToggleSound,
   onToggleTheme,
 }: {
   soundEnabled: boolean;
   isDark: boolean;
+  isMac: boolean;
+  onOpenCommandPalette: () => void;
   onToggleSound: () => void;
   onToggleTheme: () => void;
 }) {
@@ -76,6 +80,16 @@ function DrawerUtilityControls({
 
   return (
     <>
+      <button
+        type="button"
+        onClick={onOpenCommandPalette}
+        aria-label="Open command palette"
+        title={`Command palette (${isMac ? "⌘K" : "Ctrl+K"})`}
+        className={btnCls}
+      >
+        <kbd className="font-mono text-[11px] tracking-tight">{isMac ? "⌘K" : "Ctrl K"}</kbd>
+      </button>
+
       <button
         type="button"
         onClick={onToggleSound}
@@ -144,11 +158,20 @@ export function Header() {
   const [open, setOpen] = useState(false);
   const [talkHovered, setTalkHovered] = useState(false);
   const [drawerOffset, setDrawerOffset] = useState(0);
+  const [scrollHidden, setScrollHidden] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(isSoundFxEnabled);
   const { theme, toggleTheme } = useTheme();
   const reducedMotion = usePrefersReducedMotion();
   const talkMagnetic = useMagnetic<HTMLAnchorElement>(0.18, reducedMotion);
   const firstLinkRef = useRef<HTMLAnchorElement>(null);
+  const menuBtnRef = useRef<HTMLButtonElement>(null);
+  const drawerRef = useRef<HTMLElement>(null);
+  const isMac = useMemo(
+    () =>
+      typeof navigator !== "undefined" &&
+      /Mac|iPod|iPhone|iPad/i.test(navigator.platform || navigator.userAgent),
+    [],
+  );
 
   const hrefs = useMemo(
     () => navItems.filter((i) => i.href.startsWith("#")).map((item) => item.href),
@@ -178,6 +201,48 @@ export function Header() {
     };
     window.addEventListener("portfolio-sound-change", onSoundChange);
     return () => window.removeEventListener("portfolio-sound-change", onSoundChange);
+  }, []);
+
+  // Direction-aware header visibility with hysteresis (prevents flickering during Lenis smooth scroll)
+  useEffect(() => {
+    let lastY = window.scrollY;
+    let deltaAccum = 0;
+    let rafId = 0;
+
+    const update = () => {
+      rafId = 0;
+      const y = window.scrollY;
+      const dy = y - lastY;
+      lastY = y;
+
+      if (y < 96) {
+        deltaAccum = 0;
+        setScrollHidden((prev) => (prev ? false : prev));
+        return;
+      }
+
+      // Reset accumulator on direction reversal so small jitters never toggle state
+      if ((dy > 0 && deltaAccum < 0) || (dy < 0 && deltaAccum > 0)) {
+        deltaAccum = 0;
+      }
+      deltaAccum += dy;
+
+      if (y > 120 && deltaAccum > 24) {
+        setScrollHidden((prev) => (prev ? prev : true));
+      } else if (deltaAccum < -12) {
+        setScrollHidden((prev) => (prev ? false : prev));
+      }
+    };
+
+    const onScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(update);
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", onScroll);
+    };
   }, []);
 
   // Compute exact drawer width on desktop so header actions ride cleanly outside the open drawer
@@ -218,34 +283,80 @@ export function Header() {
   };
 
   useEffect(() => {
-    if (open) {
-      stopSmoothScroll();
-      document.body.style.overflow = "hidden";
-      requestAnimationFrame(() => firstLinkRef.current?.focus({ preventScroll: true }));
-    } else {
+    if (!open) {
       document.body.style.overflow = "";
       startSmoothScroll();
+      return;
     }
 
+    stopSmoothScroll();
+    const prevFocus = document.activeElement as HTMLElement | null;
+    document.body.style.overflow = "hidden";
+    const rafId = requestAnimationFrame(() =>
+      firstLinkRef.current?.focus({ preventScroll: true }),
+    );
+
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        setOpen(false);
+        return;
+      }
+      if (e.key === "Tab" && drawerRef.current) {
+        const focusables = Array.from(
+          drawerRef.current.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          ),
+        ).filter((el) => el.offsetParent !== null);
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => {
+      cancelAnimationFrame(rafId);
       document.body.style.overflow = "";
       startSmoothScroll();
       window.removeEventListener("keydown", handleKeyDown);
+      if (prevFocus && document.contains(prevFocus)) {
+        prevFocus.focus({ preventScroll: true });
+      } else {
+        menuBtnRef.current?.focus({ preventScroll: true });
+      }
     };
   }, [open]);
 
   const isDark = theme === "dark";
 
+  const headerHidden = scrollHidden && !open;
+
+  const openCommandPalette = () => {
+    playClick();
+    closeMenu();
+    window.setTimeout(() => {
+      window.dispatchEvent(new CustomEvent("portfolio:open-command-palette"));
+    }, 60);
+  };
+
   return (
     <>
       <style>{MENU_CSS}</style>
 
-      <header className="pointer-events-none">
+      <header
+        onFocusCapture={() => setScrollHidden(false)}
+        className={cn(
+          "pointer-events-none transition-opacity duration-200 ease-out",
+          headerHidden ? "opacity-0" : "opacity-100",
+        )}
+      >
         {/* Precision Scroll Progress Hairline */}
         <motion.div
           aria-hidden="true"
@@ -266,7 +377,10 @@ export function Header() {
             }
           }}
           aria-label="Ayush Portfolio Home"
-          className="pointer-events-auto group fixed top-0 left-0 z-50 block px-[var(--site-margin)] pt-[var(--site-margin)] text-white mix-blend-difference"
+          className={cn(
+            "pointer-events-auto group fixed top-0 left-0 z-50 block px-[var(--site-margin)] pt-[var(--site-margin)] text-white mix-blend-difference",
+            headerHidden && "pointer-events-none",
+          )}
         >
           <AsteriskMark className="mt-1 h-8 w-7 transition-transform duration-[700ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:rotate-45 sm:mt-0 sm:h-10 sm:w-[35px]" />
         </Link>
@@ -279,7 +393,10 @@ export function Header() {
               ? { duration: 0 }
               : { duration: open ? 0.72 : 0.6, ease: [0.16, 1, 0.3, 1] }
           }
-          className="pointer-events-auto fixed top-0 right-0 z-[60] box-content flex h-10 items-center gap-2 pr-[var(--site-margin)] pt-[var(--site-margin)] will-change-transform"
+          className={cn(
+            "fixed top-0 right-0 z-[60] box-content flex h-10 items-center gap-2 pr-[var(--site-margin)] pt-[var(--site-margin)] will-change-transform",
+            headerHidden ? "pointer-events-none" : "pointer-events-auto",
+          )}
         >
           <a
             ref={talkMagnetic.ref}
@@ -299,6 +416,7 @@ export function Header() {
           </a>
 
           <button
+            ref={menuBtnRef}
             type="button"
             onClick={() => {
               playClick();
@@ -341,6 +459,7 @@ export function Header() {
 
             {/* Drawer Panel (#252525, #f2ede4, zero border, clamp(24rem, 40vw, 48rem)) */}
             <motion.aside
+              ref={drawerRef}
               id="site-menu-drawer"
               role="dialog"
               aria-modal="true"
@@ -435,6 +554,8 @@ export function Header() {
                   <DrawerUtilityControls
                     soundEnabled={soundEnabled}
                     isDark={isDark}
+                    isMac={isMac}
+                    onOpenCommandPalette={openCommandPalette}
                     onToggleSound={() => setSoundEnabled(toggleSoundFx())}
                     onToggleTheme={() => {
                       playSwitch();
@@ -456,10 +577,12 @@ export function Header() {
                 className="flex flex-col gap-5 font-sans text-[clamp(0.9375rem,0.91rem+0.14vw,1.125rem)] font-medium text-[#f2ede4]"
               >
                 {/* Mobile-only theme & sound row */}
-                <div className="flex items-center gap-2 sm:hidden">
+                <div className="flex flex-wrap items-center gap-2 sm:hidden">
                   <DrawerUtilityControls
                     soundEnabled={soundEnabled}
                     isDark={isDark}
+                    isMac={isMac}
+                    onOpenCommandPalette={openCommandPalette}
                     onToggleSound={() => setSoundEnabled(toggleSoundFx())}
                     onToggleTheme={() => {
                       playSwitch();

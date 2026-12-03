@@ -4,20 +4,28 @@ import { motion } from "framer-motion";
 import { ArrowLeft, Printer, Mail, ExternalLink } from "lucide-react";
 import { personalInfo, projects, skillGroups } from "../data/portfolio";
 import { ThemeToggle } from "../components/ThemeToggle";
+import { usePageMeta } from "../hooks/usePageMeta";
 
 const GithubIcon = () => (
-  <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current text-[var(--ink)]">
+  <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current text-[var(--ink)]" aria-hidden="true">
     <path d="M12 2C6.477 2 2 6.477 2 12c0 4.418 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.008-.868-.013-1.703-2.782.604-3.369-1.34-3.369-1.34-.454-1.154-1.11-1.462-1.11-1.462-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.202 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.933.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.741 0 .267.18.578.688.48C19.138 20.163 22 16.418 22 12c0-5.523-4.477-10-10-10z" />
   </svg>
 );
 
 const LinkedinIcon = () => (
-  <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current text-[var(--ink)]">
+  <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current text-[var(--ink)]" aria-hidden="true">
     <path d="M16 8a6 6 0 016 6v7h-4v-7a2 2 0 00-2-2 2 2 0 00-2 2v7h-4v-7a6 6 0 016-6zM2 9h4v12H2z M4 6a2 2 0 100-4 2 2 0 000 4z" />
   </svg>
 );
 
 export default function Resume() {
+  usePageMeta({
+    title: "Résumé | Ayush — Full Stack Developer & Data Science",
+    description:
+      "Printable résumé and technical CV for Ayush Singh: React 19, Next.js, TypeScript, Python, Power BI, and creative engineering.",
+    canonicalPath: "/resume",
+  });
+
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
@@ -51,25 +59,27 @@ export default function Resume() {
       `}</style>
 
       {/* Top Action Bar (hidden when printing) */}
-      <div className="no-print max-w-4xl mx-auto mb-8 flex items-center justify-between gap-4">
+      <div className="no-print max-w-4xl mx-auto mb-8 flex flex-wrap items-center justify-between gap-3">
         <Link
           to="/"
           viewTransition
-          className="btn-neo-base btn-neo-secondary inline-flex items-center gap-2.5 px-4 py-2 rounded-[2.5px] font-mono text-[11px] font-semibold uppercase tracking-wider transition-all shadow-sm"
+          className="btn-neo-base btn-neo-secondary inline-flex shrink-0 whitespace-nowrap items-center gap-2 px-3 sm:px-4 py-2 rounded-[2.5px] font-mono text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider transition-all shadow-sm"
         >
-          <ArrowLeft className="h-4 w-4" />
-          <span>Back to Portfolio</span>
+          <ArrowLeft className="h-4 w-4 shrink-0" />
+          <span className="sm:hidden">Portfolio</span>
+          <span className="hidden sm:inline">Back to Portfolio</span>
         </Link>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
           <ThemeToggle />
           <button
             type="button"
             onClick={handlePrint}
-            className="btn-neo-base btn-neo-primary inline-flex items-center gap-2 px-5 py-2 rounded-[2.5px] font-mono text-[11px] font-semibold uppercase tracking-wider transition-all shadow-md active:scale-95"
+            className="btn-neo-base btn-neo-primary inline-flex shrink-0 whitespace-nowrap items-center gap-2 px-3.5 sm:px-5 py-2 rounded-[2.5px] font-mono text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider transition-all shadow-md active:scale-95"
           >
-            <Printer className="h-4 w-4" />
-            <span>Print / Save PDF</span>
+            <Printer className="h-4 w-4 shrink-0" />
+            <span className="sm:hidden">Save PDF</span>
+            <span className="hidden sm:inline">Print / Save PDF</span>
           </button>
         </div>
       </div>
@@ -155,11 +165,11 @@ export default function Resume() {
                   {group.title}
                 </h3>
                 <p className="text-[10px] text-[var(--ink)] font-mono mb-3">{group.category}</p>
-                <ul className="space-y-1.5 text-xs text-[var(--ink)]/75">
+                <ul className="space-y-1.5 text-xs text-[var(--ink)]/85">
                   {group.skills.map((s) => (
-                    <li key={s.name} className="flex items-center justify-between">
+                    <li key={s.name} className="flex items-center justify-between gap-2">
                       <span>{s.name}</span>
-                      <span className="text-[9px] font-mono text-[var(--ink)]/50">{s.tier}</span>
+                      <span className="shrink-0 text-[10px] font-mono text-[var(--muted)]">{s.tier}</span>
                     </li>
                   ))}
                 </ul>
@@ -244,9 +254,9 @@ export default function Resume() {
               <h3 className="text-base font-bold text-[var(--ink)]">
                 Bachelor's in Data Science & Computer Applications
               </h3>
-              <span className="text-xs font-mono text-[var(--ink)]/60">2023 – Present</span>
+              <span className="text-xs font-mono text-[var(--muted)]">2023 – Present</span>
             </div>
-            <p className="text-xs text-[var(--ink)]/70 leading-relaxed">
+            <p className="text-xs text-[var(--ink)]/80 leading-relaxed">
               Core Coursework: Relational Databases & SQL, Data Structures & Algorithms, Statistical Data Analysis,
               Object-Oriented Programming, Modern Web Architectures, and Applied Machine Learning.
             </p>
@@ -254,7 +264,7 @@ export default function Resume() {
         </section>
 
         {/* Footer Stamp */}
-        <footer className="pt-6 border-t border-black/10 dark:border-white/10 flex flex-col sm:flex-row items-center justify-between text-[10px] font-mono uppercase tracking-widest text-[var(--ink)]/50 gap-2">
+        <footer className="pt-6 border-t border-black/10 dark:border-white/10 flex flex-col sm:flex-row items-center justify-between text-[10px] font-mono uppercase tracking-widest text-[var(--muted)] gap-2">
           <span>Ayush • Portfolio CV</span>
           <span>Open for Freelance Engagements & Engineering Roles</span>
         </footer>

@@ -19,7 +19,7 @@ const FAQS = [
   },
   {
     q: "Are you available for full-time roles as well as freelance?",
-    a: "Yes — I am currently open to select freelance builds and high-impact full-time or engineering internship roles based in New Delhi or remote.",
+    a: "Yes — I am currently open to select freelance builds and high-impact full-time or engineering internship roles based in Mumbai or remote.",
   },
   {
     q: "How do we get started?",
@@ -37,7 +37,7 @@ export function FaqSection() {
   return (
     <section
       aria-label="Frequently asked questions"
-      className="bg-[var(--page)] px-[var(--site-margin)] py-14 text-[var(--ink)] sm:py-[var(--section-medium)]"
+      className="bg-[var(--page)] px-[var(--site-margin)] py-12 text-[var(--ink)] sm:py-16 md:py-20"
     >
       <div className="mx-auto grid max-w-none grid-cols-12 gap-[var(--gutter)]">
         <div className="col-span-12 lg:col-span-4">

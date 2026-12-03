@@ -126,7 +126,7 @@ const INTERACTIVE =
   '[data-cursor], a[href], button, [role="button"], [role="tab"], summary, label, select, [data-clickable="true"]';
 const TEXTISH =
   'input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]), textarea, [contenteditable="true"]';
-const MAGNETIC = ".btn-neo-base, .btn-neo-control, [data-magnetic]";
+const MAGNETIC = ".btn-neo-base, [data-magnetic]";
 
 type CursorState = "idle" | "link" | "label" | "hide" | "native";
 
@@ -141,7 +141,7 @@ export function CustomCursor() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     const mq = window.matchMedia("(hover: hover) and (pointer: fine)");
-    if (!mq.matches) return;
+    if (!mq.matches || window.innerWidth < 768) return;
 
     const root = rootRef.current;
     const dot = dotRef.current;
@@ -281,13 +281,21 @@ export function CustomCursor() {
       root.dataset.visible = "false";
     };
     const onEnter = () => {
-      if (!first) root.dataset.visible = "true";
+      if (!first && window.innerWidth >= 768) root.dataset.visible = "true";
+    };
+    const onTouchOrNarrow = () => {
+      root.dataset.visible = "false";
+      if (window.innerWidth < 768) {
+        document.documentElement.classList.remove("has-custom-cursor");
+      }
     };
 
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerover", onOver, { passive: true });
     window.addEventListener("pointerdown", onDown, { passive: true });
     window.addEventListener("pointerup", onUp, { passive: true });
+    window.addEventListener("touchstart", onTouchOrNarrow, { passive: true });
+    window.addEventListener("resize", onTouchOrNarrow, { passive: true });
     window.addEventListener("scroll", onScroll, { passive: true });
     document.documentElement.addEventListener("mouseleave", onLeave);
     document.documentElement.addEventListener("mouseenter", onEnter);
@@ -299,6 +307,8 @@ export function CustomCursor() {
       window.removeEventListener("pointerover", onOver);
       window.removeEventListener("pointerdown", onDown);
       window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("touchstart", onTouchOrNarrow);
+      window.removeEventListener("resize", onTouchOrNarrow);
       window.removeEventListener("scroll", onScroll);
       document.documentElement.removeEventListener("mouseleave", onLeave);
       document.documentElement.removeEventListener("mouseenter", onEnter);

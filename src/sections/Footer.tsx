@@ -15,14 +15,23 @@ gsap.registerPlugin(ScrollTrigger, useGSAP);
 const EMAIL = personalInfo.email || "ayushsingh7360@gmail.com";
 
 const TOP_LINKS: Array<{ label: string; href: string; external?: boolean }> = [
-  { label: "LinkedIn", href: personalInfo.linkedin || "https://linkedin.com/in/ayush-singh-643a4b25a", external: true },
-  { label: "GitHub", href: personalInfo.github || "https://github.com/codewith-Yush", external: true },
+  {
+    label: "LinkedIn",
+    href:
+      personalInfo.linkedin || "https://linkedin.com/in/ayush-singh-643a4b25a",
+    external: true,
+  },
+  {
+    label: "GitHub",
+    href: personalInfo.github || "https://github.com/codewith-Yush",
+    external: true,
+  },
   { label: "Projects", href: "/projects" },
   { label: "Gallery", href: "/canva-gallery" },
   { label: "Résumé", href: "/resume" },
 ];
 
-/** Minimal real-time IST clock for New Delhi */
+/** Minimal real-time IST clock for Mumbai */
 function FooterClock() {
   const [time, setTime] = useState("");
 
@@ -57,8 +66,11 @@ function FooterClock() {
 
   return (
     <span className="inline-flex items-center gap-1.5 tabular-nums">
-      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
-      <span>New Delhi {time ? `· ${time} IST` : "· IST"}</span>
+      <span
+        className="h-1.5 w-1.5 rounded-full bg-emerald-400"
+        aria-hidden="true"
+      />
+      <span>Mumbai {time ? `· ${time} IST` : "· IST"}</span>
     </span>
   );
 }
@@ -144,16 +156,22 @@ export function Footer() {
   };
 
   const currentYear = new Date().getFullYear();
+  const isMac =
+    typeof navigator !== "undefined" &&
+    /Mac|iPod|iPhone|iPad/i.test(navigator.platform || navigator.userAgent);
 
   return (
     <footer
       ref={footerRef}
-      className="relative z-[1] flex min-h-[54svh] w-full flex-col justify-between overflow-hidden bg-[#252525] text-[#f2ede4] dark:border-t dark:border-[var(--line)] dark:bg-[#161619] sm:h-[80vh]"
+      className="relative z-[1] flex min-h-[48svh] w-full flex-col justify-between overflow-hidden bg-[#252525] text-[#f2ede4] dark:border-t dark:border-[var(--line)] dark:bg-[#161619] sm:min-h-[68vh]"
       aria-label="Site Footer"
     >
       {/* ── 1. Top Row: Minimal Navigation Links + Back-to-Top Arrow ── */}
       <div className="footer-reveal flex w-full flex-row items-start justify-between gap-4 p-[var(--site-margin)]">
-        <nav aria-label="Footer navigation" className="font-display text-[clamp(1rem,0.96rem+0.18vw,1.25rem)] font-[580] leading-[1.15] text-[#f2ede4]">
+        <nav
+          aria-label="Footer navigation"
+          className="font-display text-[clamp(1rem,0.96rem+0.18vw,1.25rem)] font-[580] leading-[1.15] text-[#f2ede4]"
+        >
           <ul className="flex flex-row flex-wrap gap-x-5 gap-y-2 sm:gap-12 lg:gap-16">
             {TOP_LINKS.map((item) => (
               <li key={item.label}>
@@ -214,7 +232,7 @@ export function Footer() {
         <div className="footer-reveal flex w-full flex-row items-end justify-between gap-6 px-[var(--site-margin)] py-2 text-[#f2ede4] max-sm:flex-col max-sm:items-start">
           {/* Left: Quiet Metadata & Editorial Sign-off */}
           <div className="flex flex-col gap-4 sm:pb-[0.8vw]">
-            <ul className="flex flex-row flex-wrap items-center gap-x-6 gap-y-1.5 font-sans text-xs text-[#f2ede4]/60">
+            <ul className="flex flex-row flex-wrap items-center gap-x-6 gap-y-1.5 font-sans text-xs text-[#f2ede4]/75">
               <li>© {currentYear} Ayush Singh</li>
               <li>
                 <FooterClock />
@@ -247,12 +265,29 @@ export function Footer() {
                   )}
                 </button>
               </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playClick("interactive");
+                    window.dispatchEvent(
+                      new CustomEvent("portfolio:open-command-palette"),
+                    );
+                  }}
+                  aria-label="Open command palette"
+                  title={`Command palette (${isMac ? "⌘K" : "Ctrl+K"})`}
+                  className="inline-flex items-center gap-1.5 rounded-[2.5px] border border-[#f2ede4]/20 px-1.5 py-0.5 font-mono text-[10px] tracking-wider text-[#f2ede4]/75 transition-colors hover:border-[#f2ede4]/55 hover:text-[#f2ede4]"
+                >
+                  <kbd>{isMac ? "⌘K" : "Ctrl K"}</kbd>
+                  <span className="font-sans text-[11px]">Quick Jump</span>
+                </button>
+              </li>
             </ul>
 
             <p className="hidden max-w-[54ch] font-sans text-[15px] font-normal leading-[1.35rem] text-[#f2ede4] sm:block">
-              Thank you for exploring my work. If you have any questions, ideas, or
-              projects in mind, don’t hesitate to get in touch. I’d love to bring your
-              vision to life.
+              Thank you for exploring my work. If you have any questions, ideas,
+              or projects in mind, don’t hesitate to get in touch. I’d love to
+              bring your vision to life.
             </p>
           </div>
 
@@ -266,21 +301,21 @@ export function Footer() {
           </a>
         </div>
 
-        {/* Monumental Edge-to-Edge Wordmark: AYUSH✳ (mirrors Hero in #f2ede4) */}
+        {/* Monumental Edge-to-Edge Wordmark: AYUSH✳ (glued flush to screen edges) */}
         <div
           aria-hidden="true"
-          className="footer-wordmark-wrap relative mt-4 w-full select-none overflow-hidden px-0 pt-2 will-change-transform sm:mt-2"
+          className="footer-wordmark-wrap relative mt-4 w-full select-none overflow-hidden px-0 will-change-transform sm:mt-2"
         >
           <div className="relative aspect-[5.2/1] w-full sm:aspect-[6.67/1]">
             {/* A */}
             <svg
               viewBox="0 0 135 150"
-              className="absolute left-0 top-0 h-full w-[16.2%] overflow-visible fill-[#f2ede4]"
+              className="absolute left-0 bottom-0 h-full w-[16.2%] overflow-visible fill-[#f2ede4]"
               preserveAspectRatio="xMinYMax meet"
             >
               <text
-                x="0"
-                y="142"
+                x="-4"
+                y="149"
                 className="font-display font-semibold"
                 style={{ fontSize: "194px", letterSpacing: "-0.02em" }}
               >
@@ -291,12 +326,12 @@ export function Footer() {
             {/* YUSH */}
             <svg
               viewBox="0 0 540 150"
-              className="absolute left-[15%] top-0 h-full w-[67%] overflow-visible fill-[#f2ede4]"
+              className="absolute left-[15.2%] bottom-0 h-full w-[67%] overflow-visible fill-[#f2ede4]"
               preserveAspectRatio="xMinYMax meet"
             >
               <text
                 x="0"
-                y="142"
+                y="149"
                 className="font-display font-semibold"
                 style={{ fontSize: "194px", letterSpacing: "-0.02em" }}
               >
@@ -305,7 +340,7 @@ export function Footer() {
             </svg>
 
             {/* 8-arm Asterisk */}
-            <div className="footer-aster-spin absolute left-[77.5%] top-[7%] h-[86%] w-[16.5%]">
+            <div className="footer-aster-spin absolute left-[83.2%] bottom-0 h-[88%] w-[16.8%]">
               <svg
                 viewBox="0 0 133.1 132.3"
                 className="h-full w-full fill-[#f2ede4]"

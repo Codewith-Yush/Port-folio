@@ -22,6 +22,7 @@ import { useTheme } from "../hooks/useTheme";
 import { personalInfo, projects } from "../data/portfolio";
 import { isSoundFxEnabled, toggleSoundFx, playClick, playSwitch, playTab } from "../utils/soundEffects";
 import { scrollToSection } from "../utils/scrollToSection";
+import { stopSmoothScroll, startSmoothScroll } from "../hooks/useSmoothScroll";
 
 type CommandAction = {
   id: string;
@@ -41,6 +42,7 @@ export function CommandShortcuts() {
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -186,11 +188,19 @@ export function CommandShortcuts() {
   }, [query, isOpen]);
 
   useEffect(() => {
-    if (isOpen) {
-      window.setTimeout(() => inputRef.current?.focus(), 40);
-    } else {
+    if (!isOpen) {
       setQuery("");
+      startSmoothScroll();
+      return;
     }
+    stopSmoothScroll();
+    const prevFocus = document.activeElement as HTMLElement | null;
+    const timer = window.setTimeout(() => inputRef.current?.focus(), 40);
+    return () => {
+      window.clearTimeout(timer);
+      startSmoothScroll();
+      prevFocus?.focus?.({ preventScroll: true });
+    };
   }, [isOpen]);
 
   useEffect(() => {
@@ -205,6 +215,21 @@ export function CommandShortcuts() {
       if (isOpen) {
         if (e.key === "Escape") {
           setIsOpen(false);
+        } else if (e.key === "Tab" && dialogRef.current) {
+          const focusables = dialogRef.current.querySelectorAll<HTMLElement>(
+            'input, button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          );
+          if (focusables.length) {
+            const first = focusables[0];
+            const last = focusables[focusables.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+              e.preventDefault();
+              last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+              e.preventDefault();
+              first.focus();
+            }
+          }
         } else if (e.key === "ArrowDown") {
           e.preventDefault();
           setSelectedIdx((i) => (filtered.length ? (i + 1) % filtered.length : 0));
@@ -228,6 +253,11 @@ export function CommandShortcuts() {
         return;
       }
 
+      // Never hijack browser/OS modifier shortcuts like Ctrl+T, Cmd+M, Alt+...
+      if (e.metaKey || e.ctrlKey || e.altKey) {
+        return;
+      }
+
       const key = e.key.toLowerCase();
       if (key === "?") {
         e.preventDefault();
@@ -248,7 +278,15 @@ export function CommandShortcuts() {
     };
 
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    const handleOpen = () => {
+      playTab();
+      setIsOpen(true);
+    };
+    window.addEventListener("portfolio:open-command-palette", handleOpen);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("portfolio:open-command-palette", handleOpen);
+    };
   }, [isOpen, filtered, selectedIdx, theme, toggleTheme, location.pathname, navigate]);
 
   return (
@@ -256,6 +294,8 @@ export function CommandShortcuts() {
       <AnimatePresence>
         {toastMessage && (
           <motion.div
+            role="status"
+            aria-live="polite"
             initial={{ opacity: 0, y: 12, x: "-50%" }}
             animate={{ opacity: 1, y: 0, x: "-50%" }}
             exit={{ opacity: 0, y: 8, x: "-50%" }}
@@ -282,6 +322,7 @@ export function CommandShortcuts() {
             />
 
             <motion.div
+              ref={dialogRef}
               role="dialog"
               aria-modal="true"
               aria-label="Command palette"
@@ -297,6 +338,11 @@ export function CommandShortcuts() {
                 <input
                   ref={inputRef}
                   type="text"
+                  role="combobox"
+                  aria-expanded="true"
+                  aria-controls="command-palette-list"
+                  aria-activedescendant={filtered[selectedIdx] ? `cmd-opt-${filtered[selectedIdx].id}` : undefined}
+                  aria-label="Search commands"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search pages, projects, or actions..."
@@ -319,11 +365,16 @@ export function CommandShortcuts() {
                     No matching commands.
                   </p>
                 ) : (
-                  <ul className="space-y-0.5">
+                  <ul id="command-palette-list" role="listbox" aria-label="Available commands" className="space-y-0.5">
                     {filtered.map((item, idx) => {
                       const active = idx === selectedIdx;
                       return (
-                        <li key={item.id}>
+                        <li
+                          key={item.id}
+                          id={`cmd-opt-${item.id}`}
+                          role="option"
+                          aria-selected={active}
+                        >
                           <button
                             type="button"
                             onMouseEnter={() => setSelectedIdx(idx)}
