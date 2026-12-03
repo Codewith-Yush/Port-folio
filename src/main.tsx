@@ -1,7 +1,6 @@
 import { StrictMode, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { Loader } from "./components/Loader";
 import { CustomCursor } from "./components/CustomCursor";
 import { ScrollManager } from "./components/ScrollManager";
 import "./styles/index.css";
@@ -13,21 +12,13 @@ const ProjectDetail = lazy(() => import("./pages/ProjectDetail"));
 const CanvaGallery = lazy(() => import("./pages/CanvaGallery"));
 const Resume = lazy(() => import("./pages/Resume"));
 
-function RouteFallback() {
-  return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-[var(--page)] text-[var(--ink)] relative overflow-hidden">
-      <Loader size="lg" />
-    </div>
-  );
-}
-
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
       <div aria-hidden="true" className="jeppesen-grain" />
       <ScrollManager />
       <CustomCursor />
-      <Suspense fallback={<RouteFallback />}>
+      <Suspense fallback={<div className="min-h-screen bg-[var(--page)]" />}>
         <Routes>
           <Route path="/" element={<App />} />
           <Route path="/about" element={<About />} />

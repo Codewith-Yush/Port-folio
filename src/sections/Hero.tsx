@@ -10,11 +10,25 @@ import { playClick } from "../utils/soundEffects";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
+/* ---------- Letter animation settings (change these to tune the feel) ---------- */
+const YUSH_LETTERS = ["Y", "U", "S", "H"] as const;
+const LETTERS_SEL = "#hero-a-glyph, .hero-yush-letter"; // A, Y, U, S, H in order
+const BASELINE_Y = 149; // letters sit on this line
+const FALL_DISTANCE = -200; // start height above the final spot (bigger = falls from higher)
+const FALL_TIME = 0.36; // how long one letter takes to fall
+const LETTER_STAGGER = 0.14; // gap between letters: Y → U → S → H
+const SQUASH = 0.8; // how flat a letter gets when it hits the floor (1 = no squash)
+const SHAKE = 2; // wordmark shake (px) on every landing (0 = off)
+const WAVE_LIFT = 12; // how high letters jump when your mouse comes near (0 = off)
+const FALLBACK_X = [0, 118, 252, 372]; // used only if font measuring is not possible
+
 /**
- * Editorial Hero matching jeppesen.dev:
- * - Warm paper canvas (#f2ede4), charcoal ink (#252525), Clash Grotesk + Author typography
- * - Kinetic entrance: asterisk drops from top, sweeps across revealing AYUSH, wordmark scales 2x to full width, then headline + intro + showreel fade in
- * - Scroll-scrubbed showcase: bottom-right #intro-video expands downward into centered col-2..12 frame above WriteOnText
+ * Editorial Hero:
+ * 1. Asterisk drops from the top
+ * 2. A falls, squashes on impact and springs back
+ * 3. Asterisk sweeps right, and Y → U → S → H rise up one by one (each with a tilt + bounce)
+ * 4. Wordmark scales 2x, then headline + intro + showreel fade in
+ * 5. Scroll-scrubbed showreel expansion (desktop)
  */
 export function Hero() {
   const reducedMotion = usePrefersReducedMotion();
@@ -25,6 +39,7 @@ export function Hero() {
   const bigTitleRef = useRef<HTMLHeadingElement>(null);
   const restPageRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const measureRef = useRef<SVGTextElement>(null);
 
   const [activeIdx, setActiveIdx] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -32,8 +47,45 @@ export function Hero() {
   const [tabVisible, setTabVisible] = useState(
     () => (typeof document === "undefined" ? true : !document.hidden),
   );
+  const [letterX, setLetterX] = useState<number[]>(FALLBACK_X);
+  const [ready, setReady] = useState(false);
 
   const isPlaybackActive = heroVisible && tabVisible;
+
+  /* ---------- Measure exact letter positions once the font is loaded ---------- */
+  useEffect(() => {
+    let cancelled = false;
+
+    const measure = () => {
+      const el = measureRef.current;
+      if (el) {
+        try {
+          const xs = YUSH_LETTERS.map((_, i) => el.getStartPositionOfChar(i).x);
+          if (xs.every((n) => Number.isFinite(n))) setLetterX(xs);
+        } catch {
+          /* keep fallback positions */
+        }
+      }
+      if (!cancelled) setReady(true);
+    };
+
+    const fonts = typeof document !== "undefined" ? document.fonts : undefined;
+    const timeout = window.setTimeout(measure, 1500); // safety: never block the intro
+    if (fonts?.ready) {
+      fonts.ready.then(() => {
+        window.clearTimeout(timeout);
+        measure();
+      });
+    } else {
+      window.clearTimeout(timeout);
+      measure();
+    }
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeout);
+    };
+  }, []);
 
   /* ---------- Pause showreel & video when Hero leaves viewport or tab is hidden ---------- */
   useEffect(() => {
@@ -91,115 +143,147 @@ export function Hero() {
       const introVideo = introVideoRef.current;
       const targetGrid = targetGridRef.current;
 
+      /* ----- Reduced motion: show final state instantly ----- */
       if (reducedMotion) {
         if (wordmark) gsap.set(wordmark, { scale: 2, transformOrigin: "center bottom" });
         if (bigTitle) gsap.set(bigTitle, { opacity: 1 });
         if (restPage) gsap.set(restPage, { opacity: 1 });
-        gsap.set("#hero-letter-a", { opacity: 1, y: 0 });
+        gsap.set("#hero-a-glyph", { y: 0, rotate: 0, opacity: 1 });
+        gsap.set(".hero-yush-letter", { y: 0, rotate: 0, opacity: 1 });
         gsap.set("#hero-aster-wrap", { y: 0, rotate: 0, opacity: 1 });
         gsap.set("#hero-aster-sweep", { left: "83.2%" });
-        gsap.set("#hero-word-yush", { clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)" });
         return;
       }
 
-      // Initial hidden / pre-entrance states (no flash before animation starts)
+      /* ----- Hidden start states (no flash before animation starts) ----- */
       if (wordmark) gsap.set(wordmark, { scale: 1, transformOrigin: "center bottom" });
       if (bigTitle) gsap.set(bigTitle, { opacity: 0 });
       if (restPage) gsap.set(restPage, { opacity: 0 });
       if (introVideo) gsap.set(introVideo, { opacity: 0 });
-      gsap.set("#hero-letter-a", { opacity: 0, y: -14 });
+      gsap.set(LETTERS_SEL, {
+        y: FALL_DISTANCE,
+        opacity: 0,
+        scaleX: 1,
+        scaleY: 1,
+        rotate: 0,
+        transformOrigin: "50% 100%",
+      });
       gsap.set("#hero-aster-wrap", { y: "-72vh", rotate: -18, opacity: 1 });
       gsap.set("#hero-aster-sweep", { left: "15.5%" });
-      gsap.set("#hero-word-yush", { clipPath: "polygon(0% 0%, 0% 0%, 0% 100%, 0% 100%)" });
+
+      // Wait until the font is measured so letters sit in the exact right place
+      if (!ready) return;
+
+      const letters = gsap.utils.toArray<SVGTextElement>(LETTERS_SEL, wrapperRef.current);
+
+      // One letter: fall (stretches) → hits the floor (squashes + shakes wordmark) → springs back
+      const dropLetter = (el: Element) => {
+        const t = gsap.timeline();
+        t.set(el, { opacity: 1 })
+          .to(el, { y: 0, scaleX: 0.9, scaleY: 1.18, duration: FALL_TIME, ease: "power2.in" })
+          .to(el, { scaleX: 1.22, scaleY: SQUASH, duration: 0.09, ease: "power2.out" })
+          .to(el, { scaleX: 1, scaleY: 1, duration: 0.9, ease: "elastic.out(1, 0.45)" });
+        if (wordmark && SHAKE > 0) {
+          t.fromTo(
+            wordmark,
+            { y: 0 },
+            { y: SHAKE, duration: 0.06, yoyo: true, repeat: 1, ease: "power1.out" },
+            FALL_TIME,
+          );
+        }
+        return t;
+      };
+
+      const lettersTl = gsap.timeline();
+      letters.slice(1).forEach((el, i) => lettersTl.add(dropLetter(el), i * LETTER_STAGGER));
 
       const tl = gsap.timeline();
 
-      tl.to("#hero-aster-wrap", {
-        y: 0,
-        duration: 0.45,
-        ease: "back.out(1)",
-        force3D: true,
-      })
-        .to(
-          "#hero-letter-a",
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.35,
-            ease: "power2.out",
-            force3D: true,
-          },
-          "-=0.25",
-        )
+      tl
+        // 1) Asterisk drops from the top
+        .to("#hero-aster-wrap", {
+          y: 0,
+          duration: 0.45,
+          ease: "back.out(1)",
+          force3D: true,
+        })
+        // 2) Letter A falls, squashes, springs back
+        .add(dropLetter(letters[0]), "-=0.25")
         .to(
           "#hero-aster-wrap",
-          {
-            rotate: 0,
-            duration: 0.3,
-            ease: "power2.out",
-            force3D: true,
-          },
+          { rotate: 0, duration: 0.3, ease: "power2.out", force3D: true },
           "<",
         )
+        // 3) Asterisk sweeps across to the right
         .to(
           "#hero-aster-sweep",
-          {
-            left: "83.2%",
-            duration: 0.65,
-            ease: "power3.inOut",
-          },
+          { left: "83.2%", duration: 0.9, ease: "power3.inOut" },
           "-=0.1",
         )
         .to(
           "#hero-aster-svg",
-          {
-            rotate: 180,
-            duration: 0.65,
-            ease: "power3.inOut",
-            force3D: true,
-          },
+          { rotate: 180, duration: 0.9, ease: "power3.inOut", force3D: true },
           "<",
         )
-        .to(
-          "#hero-word-yush",
-          {
-            clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)",
-            duration: 0.45,
-            ease: "power1.in",
-          },
-          "<+0.05",
-        )
+        // 4) Y → U → S → H fall ONE BY ONE as the asterisk passes
+        .add(lettersTl, "<+0.05")
+        // 5) Whole wordmark scales up while the last letters are still wobbling
         .to(
           wordmark,
-          {
-            scale: 2,
+          { scale: 2, duration: 0.55, ease: "power3.out", force3D: true },
+          "<+0.75",
+        )
+        .to(bigTitle, { opacity: 1, duration: 0.5, ease: "power2.out" }, ">-0.3")
+        .to([restPage, introVideo], { opacity: 1, duration: 0.5, ease: "power2.out" }, "<+0.1");
+
+      // 6) After the intro: asterisk slowly spins forever + letters wave with your mouse
+      let waveOn = false;
+      const canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+      tl.eventCallback("onComplete", () => {
+        waveOn = canHover && WAVE_LIFT > 0;
+        gsap.to("#hero-aster-svg", {
+          rotate: "+=360",
+          duration: 28,
+          repeat: -1,
+          ease: "none",
+        });
+      });
+
+      const resetWave = () => {
+        gsap.to(letters, {
+          y: 0,
+          scaleY: 1,
+          duration: 0.7,
+          ease: "elastic.out(1, 0.5)",
+          overwrite: "auto",
+        });
+      };
+
+      const onPointerMove = (e: PointerEvent) => {
+        if (!waveOn || !wordmark) return;
+        const wr = wordmark.getBoundingClientRect();
+        const nearY = e.clientY > wr.top - 180 && e.clientY < wr.bottom + 80;
+        letters.forEach((el) => {
+          const r = el.getBoundingClientRect();
+          const cx = r.left + r.width / 2;
+          const reach = Math.max(r.width * 2.2, 120);
+          const power = nearY ? Math.max(0, 1 - Math.abs(e.clientX - cx) / reach) : 0;
+          gsap.to(el, {
+            y: -power * WAVE_LIFT,
+            scaleY: 1 + power * 0.08,
             duration: 0.45,
-            ease: "power2.out",
-            force3D: true,
-          },
-          "-=0.1",
-        )
-        .to(
-          bigTitle,
-          {
-            opacity: 1,
-            duration: 0.4,
-            ease: "power2.out",
-          },
-          0.25,
-        )
-        .to(
-          [restPage, introVideo],
-          {
-            opacity: 1,
-            duration: 0.4,
-            ease: "power2.out",
-          },
-          0.4,
-        );
+            ease: "power3.out",
+            overwrite: "auto",
+          });
+        });
+      };
+
+      const hero = wrapperRef.current;
+      hero.addEventListener("pointermove", onPointerMove);
+      hero.addEventListener("pointerleave", resetWave);
 
       // Scroll-scrubbed expansion of #intro-video into #intro-video-grid-target (col-2..12)
-      // Computes exact travel compensating for bottom-anchored height growth so expanded video always lands cleanly below #hero
       const mm = gsap.matchMedia();
       mm.add("(min-width: 640px)", () => {
         if (!introVideo || !targetGrid || !wrapperRef.current) return;
@@ -227,10 +311,12 @@ export function Hero() {
       });
 
       return () => {
+        hero.removeEventListener("pointermove", onPointerMove);
+        hero.removeEventListener("pointerleave", resetWave);
         mm.revert();
       };
     },
-    { scope: wrapperRef, dependencies: [reducedMotion] },
+    { scope: wrapperRef, dependencies: [reducedMotion, ready] },
   );
 
   return (
@@ -249,7 +335,7 @@ export function Hero() {
         />
       </div>
 
-      {/* ───────── Giant Edge-to-Edge Wordmark: AYUSH✳ (glued flush to screen edges) ───────── */}
+      {/* ───────── Giant Edge-to-Edge Wordmark: AYUSH✳ ───────── */}
       <div
         ref={wordmarkRef}
         id="ayush-wordmark"
@@ -261,41 +347,69 @@ export function Hero() {
         }}
       >
         <div className="relative h-full w-full">
-          {/* First letter: A */}
+          {/* First letter: A (falls, squashes, springs back) */}
           <svg
             id="hero-letter-a"
             viewBox="0 0 135 150"
             className="absolute left-0 bottom-0 h-full w-[16.2%] overflow-visible fill-[var(--ink)]"
             preserveAspectRatio="xMinYMax meet"
           >
-            <text
-              x="-4"
-              y="149"
-              className="font-display font-semibold"
-              style={{ fontSize: "194px", letterSpacing: "-0.02em" }}
-            >
-              A
-            </text>
+            <defs>
+              <clipPath id="hero-clip-a">
+                <rect x="-60" y="-300" width="260" height="600" />
+              </clipPath>
+            </defs>
+            <g clipPath="url(#hero-clip-a)">
+              <text
+                id="hero-a-glyph"
+                x="-4"
+                y={BASELINE_Y}
+                className="font-display font-semibold"
+                style={{ fontSize: "194px", letterSpacing: "-0.02em", opacity: ready ? undefined : 0 }}
+              >
+                A
+              </text>
+            </g>
           </svg>
 
-          {/* Remaining letters: YUSH (uniform Clash Grotesk spacing, clipped until asterisk sweeps across) */}
-          <div
-            id="hero-word-yush"
-            className="absolute left-[15.2%] bottom-0 h-full w-[67%]"
-          >
+          {/* Remaining letters: Y U S H — each is its own element, animated one after another */}
+          <div id="hero-word-yush" className="absolute left-[15.2%] bottom-0 h-full w-[67%]">
             <svg
               viewBox="0 0 540 150"
               className="h-full w-full overflow-visible fill-[var(--ink)]"
               preserveAspectRatio="xMinYMax meet"
             >
+              <defs>
+                <clipPath id="hero-clip-yush">
+                  <rect x="-60" y="-300" width="700" height="600" />
+                </clipPath>
+              </defs>
+
+              {/* Invisible text used only to measure exact letter positions */}
               <text
+                ref={measureRef}
                 x="0"
-                y="149"
+                y={BASELINE_Y}
+                visibility="hidden"
                 className="font-display font-semibold"
                 style={{ fontSize: "194px", letterSpacing: "-0.02em" }}
               >
                 YUSH
               </text>
+
+              <g clipPath="url(#hero-clip-yush)">
+                {YUSH_LETTERS.map((letter, i) => (
+                  <text
+                    key={letter}
+                    className="hero-yush-letter font-display font-semibold"
+                    x={letterX[i]}
+                    y={BASELINE_Y}
+                    style={{ fontSize: "194px", letterSpacing: "-0.02em", opacity: ready ? undefined : 0 }}
+                  >
+                    {letter}
+                  </text>
+                ))}
+              </g>
             </svg>
           </div>
 
